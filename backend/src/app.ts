@@ -9,6 +9,11 @@ import { departmentsRouter } from './modules/departments/routes.js';
 import { positionsRouter } from './modules/positions/routes.js';
 import { employeesRouter } from './modules/employees/routes.js';
 import { usersRouter } from './modules/users/routes.js';
+import { attendanceRouter } from './modules/attendance/routes.js';
+import { leaveRouter } from './modules/leave/routes.js';
+import { notificationsRouter } from './modules/notifications/routes.js';
+import { payrollRouter, payslipsRouter } from './modules/payroll/routes.js';
+import { dashboardRouter } from './modules/dashboard/routes.js';
 
 export function createApp() {
   const app = express();
@@ -35,6 +40,12 @@ export function createApp() {
   api.use('/positions', positionsRouter);
   api.use('/employees', employeesRouter);
   api.use('/users', usersRouter);
+  api.use('/attendance', attendanceRouter);
+  api.use('/leave', leaveRouter);
+  api.use('/notifications', notificationsRouter);
+  api.use('/payroll', payrollRouter);
+  api.use('/payslips', payslipsRouter);
+  api.use('/dashboard', dashboardRouter);
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);

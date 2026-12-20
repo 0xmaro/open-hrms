@@ -14,5 +14,6 @@ export const api = (token: string) => ({
   get: (url: string) => request(app).get(`/api/v1${url}`).set('Authorization', `Bearer ${token}`),
   post: (url: string, body?: object) => request(app).post(`/api/v1${url}`).set('Authorization', `Bearer ${token}`).send(body ?? {}),
   patch: (url: string, body: object) => request(app).patch(`/api/v1${url}`).set('Authorization', `Bearer ${token}`).send(body),
+  put: (url: string, body: object) => request(app).put(`/api/v1${url}`).set('Authorization', `Bearer ${token}`).send(body),
   delete: (url: string) => request(app).delete(`/api/v1${url}`).set('Authorization', `Bearer ${token}`),
 });
