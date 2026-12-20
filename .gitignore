@@ -4,3 +4,8 @@ dist/
 *.log
 coverage/
 .claude/
+
+# Android release signing (never commit)
+mobile/android/key.properties
+*.jks
+*.keystore

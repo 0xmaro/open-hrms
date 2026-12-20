@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Development setting: allows plain HTTP so the app can reach a local API
+  (http://10.0.2.2:4000 on the emulator, http://<PC LAN IP>:4000 on a phone).
+  For production, serve the API over HTTPS and set cleartextTrafficPermitted="false".
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

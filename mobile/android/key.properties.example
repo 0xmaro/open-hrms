@@ -1,0 +1,6 @@
+# Copy to android/key.properties (git-ignored) and fill in. See README "Release signing".
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=mawrid
+# Path relative to android/app/, or absolute
+storeFile=../mawrid-release.jks

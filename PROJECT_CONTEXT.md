@@ -1,7 +1,7 @@
 # Mawrid HR (مورد) — Project Context
 
 > Living document. Updated at the end of every milestone.
-> Last updated: 2026-12-20 — Milestones 1–4 done (backend + web dashboard)
+> Last updated: 2026-12-20 — Milestones 1–5 done (backend, web dashboard, Flutter app)
 
 ## 1. Product
 
@@ -49,7 +49,7 @@ design below are our own assumptions.
 | Validation | Zod | One schema for runtime validation and types |
 | Auth | JWT access token (15 min) + rotating refresh token (hashed in DB), bcrypt passwords | Works for both web and mobile, refresh tokens can be revoked |
 | Web dashboard | React + Vite + TypeScript, TanStack Query, react-i18next | Fast SPA, simple RTL support (Milestone 4) |
-| Mobile | Flutter (Android) · Dio · Riverpod · flutter_secure_storage · intl | Native app, RTL built in (Milestone 5) |
+| Mobile | Flutter 3.50 (Android) · material_ui · Dio · Riverpod 3 · go_router · flutter_secure_storage · shared_preferences · intl · geolocator | Native app, RTL built in |
 | Tests | Vitest + Supertest against a real Postgres test database | Tests the real SQL, not mocks |
 | Dev infra | docker-compose (Postgres) | Same database on Windows, macOS and Linux |
 
@@ -128,7 +128,10 @@ mawrid-hr/
 │   └── tests/                  # vitest + supertest
 ├── web/                        # React + Vite dashboard
 │   └── src/ lib/ (api, auth, types, format), i18n/ (ar, en), components/, pages/
-└── mobile/                     # Flutter app (Milestone 5)
+└── mobile/                     # Flutter app (Android, com.mawrid.hr)
+    ├── lib/ core/ (api client, storage, providers), l10n/, ui/, screens/, router.dart, main.dart
+    ├── test/                   # refresh logic, RTL home, leave form
+    └── android/                # manifest, network security config, signing (key.properties)
 ```
 
 ## 5. Milestones
@@ -138,8 +141,8 @@ mawrid-hr/
 | 2 | Attendance, leave, notifications and approvals APIs | ✅ Done |
 | 3 | Payroll and payslips, dashboard/report endpoints | ✅ Done |
 | 4 | Web dashboard (React): login, HR dashboard, employees, attendance, leave, payroll, settings, AR/EN | ✅ Done |
-| 5 | Flutter Android app: login, home, punch, leave, profile, payslips, notifications, manager approvals | ⏳ Next |
-| 6 | End-to-end testing, RTL checks, bug fixes | |
+| 5 | Flutter Android app: login, home, punch, leave, profile, payslips, notifications, manager approvals | ✅ Done |
+| 6 | End-to-end testing, RTL checks, bug fixes | ⏳ Next |
 | 7 | APK: app ID, signing, debug + release builds, install guide | |
 
 ## 6. Completed work log
@@ -173,6 +176,23 @@ mawrid-hr/
 - Navigation and routes are filtered by the permissions returned from `/auth/me`.
 - Checked in the browser: HR login, dashboard and employee list render in Arabic RTL with live data, no console errors.
 
+### Milestone 5 — 2026-12-20
+- Flutter app in `mobile/` (Flutter 3.50.3, Dart 3.14). Application ID `com.mawrid.hr`, label "Mawrid" / "مورد".
+- Screens: login (with language toggle and "Server address" sheet), home (`/dashboard/me` with punch card,
+  annual balance, last payslip, unread count, pending requests), my attendance (summary + records),
+  leave (balances, request form, my requests with cancel), payslips list + detail, notifications
+  (mark one / all read), profile (info, language, change password, server address, logout),
+  and for managers/HR: approvals inbox (approve, reject with reason) and team today (`/dashboard/manager`).
+- Every data screen has loading, error-with-retry and empty states, plus pull-to-refresh.
+- Auth: tokens in `flutter_secure_storage`. On a 401 the Dio client refreshes once (single flight for
+  concurrent requests), stores the rotated pair and retries; if refresh fails the user is signed out.
+- Language: Arabic RTL default, English LTR. Saved on the device and sent to `PATCH /auth/me`.
+  On login the account's `preferredLocale` is applied.
+- Server address: default from `--dart-define=API_URL=...` (fallback `http://10.0.2.2:4000`), changeable
+  in the app (login screen and profile), with a connection test against `/health`.
+- Punch sends `source: MOBILE`; location (geolocator) is attached only when the user allows it.
+- Cleartext HTTP allowed via `network_security_config.xml` for local testing (production must use HTTPS).
+
 ## 7. Decisions
 - Money uses `Decimal(12,2)`, never floats.
 - Dates for attendance/leave are stored as `DATE` (no time zone); punches are `timestamptz`.
@@ -182,6 +202,11 @@ mawrid-hr/
 - Web keeps the access token in memory and the refresh token in localStorage (simple for the MVP).
   Hardening option for production: move the refresh token to an httpOnly cookie.
 - Payroll does not yet include GOSI, end-of-service or overtime. Those are listed as future work.
+- Mobile uses `package:material_ui` instead of the deprecated `package:flutter/material.dart` (Flutter 3.47+).
+- Mobile UI strings live in `mobile/lib/l10n/strings.dart` (a small map, same wording as the web) instead
+  of ARB code generation, to keep the build simple.
+- Riverpod's automatic retry is turned off: each screen shows its own retry button.
+- After a password change the app signs out, because the API revokes every refresh token.
 
 ## 8. Remaining work / open questions
 - See milestones 2–7.
