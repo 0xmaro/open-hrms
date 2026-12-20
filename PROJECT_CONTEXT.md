@@ -1,7 +1,7 @@
 # Mawrid HR (مورد) — Project Context
 
 > Living document. Updated at the end of every milestone.
-> Last updated: 2026-12-20 — Milestones 1–5 done (backend, web dashboard, Flutter app)
+> Last updated: 2026-12-20 — All 7 milestones done (backend, web dashboard, Flutter app, tests, APKs)
 
 ## 1. Product
 
@@ -142,8 +142,8 @@ mawrid-hr/
 | 3 | Payroll and payslips, dashboard/report endpoints | ✅ Done |
 | 4 | Web dashboard (React): login, HR dashboard, employees, attendance, leave, payroll, settings, AR/EN | ✅ Done |
 | 5 | Flutter Android app: login, home, punch, leave, profile, payslips, notifications, manager approvals | ✅ Done |
-| 6 | End-to-end testing, RTL checks, bug fixes | ⏳ Next |
-| 7 | APK: app ID, signing, debug + release builds, install guide | |
+| 6 | End-to-end testing, RTL checks, bug fixes | ✅ Done |
+| 7 | APK: app ID, signing, debug + release builds, install guide | ✅ Done |
 
 ## 6. Completed work log
 ### Milestone 1 — 2026-12-20
@@ -193,6 +193,34 @@ mawrid-hr/
 - Punch sends `source: MOBILE`; location (geolocator) is attached only when the user allows it.
 - Cleartext HTTP allowed via `network_security_config.xml` for local testing (production must use HTTPS).
 
+### Milestone 6 — 2026-12-20 (testing)
+- `flutter analyze`: no issues. `flutter test`: 16 tests pass —
+  API client (bearer token, refresh on 401 + retry, one shared refresh for concurrent 401s,
+  refresh failure → tokens cleared + signed out, login 401 does not trigger refresh, network errors),
+  home screen RTL in Arabic / LTR in English + error-with-retry, leave form validation (unit + widget),
+  server address normalising.
+- Bug found by the tests and fixed: Arabic needed Cupertino localizations too
+  (`GlobalMaterialLocalizations.delegates`).
+- Backend: `npm test` 52/52 pass (no backend changes).
+- End-to-end against the running local API (26 checks, all pass): employee login, refresh rotation and
+  reuse rejection, `PATCH /auth/me` locale, check-in (`source: MOBILE`, with location) / duplicate
+  refused / check-out, attendance history, leave request, manager sees the LEAVE_REQUESTED
+  notification and the request in the approvals inbox, team today, self-approval refused (403),
+  manager approves, double decision refused (409), employee gets LEAVE_APPROVED, mark read / read all,
+  balance updated, cancel of the future approved leave, payslip access rules.
+- **Not done: on-device testing.** No emulator or phone was available on the build machine, so the app
+  UI was only checked through widget tests, not on a real device.
+
+### Milestone 7 — 2026-12-20 (APK)
+- Android SDK: platform-tools, platforms;android-36 (Gradle also added android-35), build-tools 36.0.0,
+  NDK 28.2.13676358, CMake 3.22.1. Licenses accepted with the product owner's explicit consent.
+- `flutter build apk --debug` → `mobile/build/app/outputs/flutter-apk/app-debug.apk` (174.6 MB, all ABIs + JIT).
+- `flutter build apk --release` → `mobile/build/app/outputs/flutter-apk/app-release.apk` (56.8 MB).
+  Verified: package `com.mawrid.hr`, version 1.0.0 (1), label "Mawrid" / "مورد", compile/target SDK 36,
+  permissions INTERNET + location. Signed with the **debug key** because `android/key.properties`
+  does not exist yet (see README "Release signing").
+- APKs are build outputs and are not committed to git.
+
 ## 7. Decisions
 - Money uses `Decimal(12,2)`, never floats.
 - Dates for attendance/leave are stored as `DATE` (no time zone); punches are `timestamptz`.
@@ -209,6 +237,11 @@ mawrid-hr/
 - After a password change the app signs out, because the API revokes every refresh token.
 
 ## 8. Remaining work / open questions
-- See milestones 2–7.
+- On-device test of the APK (emulator or phone) — not done yet.
+- Create a real release keystore (`keytool`) and `android/key.properties` before distributing outside testing.
+- Production: HTTPS for the API, disable cleartext in the app, `--dart-define=API_URL=https://...`.
+- Smaller APKs: `flutter build apk --release --split-per-abi` (one APK per CPU type) or an App Bundle for Play.
+- Later features: geofenced punch, shifts, punch corrections, push notifications (FCM), document uploads,
+  GOSI / WPS / end-of-service in payroll, ATS and performance modules.
 - Need from the product owner: confirm the assumptions in §1, and screenshots of real HR
   screens if you want closer workflows.

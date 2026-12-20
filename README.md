@@ -4,14 +4,14 @@ An open HR management platform: employee records, attendance, leave, payroll, an
 self-service. It has a web dashboard for HR/admins and an Android app (Flutter) for
 employees and managers. Both use one REST API and one PostgreSQL database.
 
-> Status: **Milestones 1–4 of 7 done** (backend + web dashboard). See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
+> Status: **all 7 milestones done** (backend, web dashboard, Android app). See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 > for the architecture, database design, API list and roadmap.
 
 | Part | Folder | Status |
 |---|---|---|
 | REST API (Node.js, TypeScript, Express, Prisma) | `backend/` | ✅ Auth, RBAC, employees, attendance, leave, payroll, notifications, dashboards |
 | Web dashboard (React) | `web/` | ✅ All HR / manager / employee screens, Arabic + English |
-| Android app (Flutter) | `mobile/` | Milestone 5 |
+| Android app (Flutter) | `mobile/` | ✅ Punch, attendance, leave, payslips, notifications, profile, manager approvals, Arabic + English |
 
 ## Run the backend locally
 
@@ -78,12 +78,117 @@ curl -X POST http://localhost:4000/api/v1/auth/login \
 # then: curl http://localhost:4000/api/v1/employees -H "Authorization: Bearer <accessToken>"
 ```
 
+## Android app (Flutter)
+
+Native Flutter app in `mobile/` (application ID `com.mawrid.hr`, name "Mawrid" / "مورد").
+Arabic (RTL) is the default; English can be chosen in the app.
+
+### 1. Install the tools (once)
+- **Flutter SDK** 3.50 or newer: <https://docs.flutter.dev/get-started/install>
+- **Android SDK**: install Android Studio, or only the command-line tools, then install
+  `platform-tools`, `platforms;android-36`, `build-tools;36.0.0` and accept the licenses.
+- **Java 17** (bundled with Android Studio).
+- Check with `flutter doctor`.
+
+Linux:
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk
+export PATH=$HOME/development/flutter/bin:$ANDROID_HOME/platform-tools:$PATH
+flutter doctor
+```
+
+Windows (PowerShell):
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:Path = "C:\src\flutter\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
+flutter doctor
+```
+
+### 2. Build the APKs
+The same commands work in PowerShell and in a Linux shell:
+```bash
+cd mobile
+flutter pub get
+flutter test                       # unit + widget tests
+flutter build apk --debug          # → build/app/outputs/flutter-apk/app-debug.apk
+flutter build apk --release        # → build/app/outputs/flutter-apk/app-release.apk
+```
+Reference sizes (Flutter 3.50.3): debug ≈ 175 MB, release ≈ 57 MB (all CPU types in one file).
+For smaller files use `flutter build apk --release --split-per-abi` and install the `arm64-v8a` one
+on modern phones. The first build downloads Gradle and SDK parts and can take 20–30 minutes.
+
+Optional: bake in a default server address, so testers do not need to type it:
+```bash
+flutter build apk --release --dart-define=API_URL=http://192.168.1.20:4000
+```
+Without it, the default is `http://10.0.2.2:4000` (the PC, as seen from the Android emulator).
+The address can always be changed in the app: **Server address** on the login screen or in Profile.
+
+### 3. Point the app at your PC (physical phone)
+The phone and the PC must be on the same Wi-Fi network.
+
+1. Start the API on the PC (`npm run dev` in `backend/`). It listens on `0.0.0.0:4000`, so other
+   devices on the network can reach it.
+2. Find the PC's LAN IP:
+   - Windows: `ipconfig` → "IPv4 Address" of your Wi-Fi adapter (for example `192.168.1.20`).
+   - Linux: `ip -4 addr` or `hostname -I`.
+3. Open port 4000 in the firewall.
+   - Windows (PowerShell **as Administrator**):
+     ```powershell
+     New-NetFirewallRule -DisplayName "Mawrid API 4000" -Direction Inbound -Protocol TCP -LocalPort 4000 -Action Allow -Profile Private
+     ```
+     (Your Wi-Fi network should be set to "Private". Remove the rule later with
+     `Remove-NetFirewallRule -DisplayName "Mawrid API 4000"`.)
+   - Linux with firewalld: `sudo firewall-cmd --add-port=4000/tcp` (add `--permanent` to keep it).
+4. Check from the phone's browser: `http://192.168.1.20:4000/api/v1/health` should show `{"status":"ok",...}`.
+5. In the app tap **Server address**, enter `192.168.1.20:4000`, tap **Test connection**, then **Save**.
+
+### 4. Install on a phone
+**Option A — USB (adb):**
+1. On the phone: Settings → About phone → tap "Build number" 7 times → Developer options →
+   enable **USB debugging**. Connect the cable and allow the computer on the phone.
+2. Install:
+   ```bash
+   adb devices                                                      # the phone should be listed
+   adb install -r build/app/outputs/flutter-apk/app-release.apk     # Linux
+   ```
+   ```powershell
+   adb devices
+   adb install -r build\app\outputs\flutter-apk\app-release.apk     # Windows
+   ```
+   `-r` replaces an installed version and keeps its data. Or run `flutter install` / `flutter run`.
+
+**Option B — copy the file:** copy `app-release.apk` to the phone (USB, Drive, e-mail), open it,
+and allow **Install unknown apps** for the app you opened it with when Android asks.
+
+### Release signing
+`flutter build apk --release` signs with your own key when `mobile/android/key.properties` exists.
+Without it, the release APK is signed with the **debug key** (fine for testing, not for the Play Store).
+`key.properties` and `*.jks` files are git-ignored. Never commit them.
+
+Create a key once (keep the file and passwords safe; you need the same key for every update):
+```bash
+cd mobile/android
+keytool -genkeypair -v -keystore mawrid-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mawrid
+cp key.properties.example key.properties      # Windows: Copy-Item key.properties.example key.properties
+```
+Then edit `key.properties` (`storePassword`, `keyPassword`, `keyAlias=mawrid`,
+`storeFile=../mawrid-release.jks`) and build again. `keytool` comes with Java 17
+(on Windows: `"$env:JAVA_HOME\bin\keytool.exe"` or the one in Android Studio's `jbr\bin`).
+
+### Production: HTTPS
+For local testing the app allows plain HTTP (`android/app/src/main/res/xml/network_security_config.xml`
+and `usesCleartextTraffic` in the manifest). For production, serve the API over **HTTPS**
+(for example behind a reverse proxy with a real certificate), set `cleartextTrafficPermitted="false"`,
+remove `android:usesCleartextTraffic="true"`, and build with `--dart-define=API_URL=https://your-domain`.
+
 ## Security notes
 - Secrets come only from environment variables. `.env` is git-ignored.
 - Passwords are hashed with bcrypt. Refresh tokens are stored hashed and rotate on each use,
   and a reused token revokes the whole session.
 - Role-based permissions live in `backend/src/auth/rbac.ts`. Managers only see their direct
   reports, and employees only see themselves.
+- The Android app stores tokens in the Android Keystore-backed `flutter_secure_storage`.
 
 ## Disclaimer
 This is an independent project. Its feature set was inspired by public descriptions of HR
