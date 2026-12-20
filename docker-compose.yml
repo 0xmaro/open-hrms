@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mawrid-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mawrid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mawrid_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-mawrid}
+    ports:
+      - "5433:5432"
+    volumes:
+      - mawrid_pgdata:/var/lib/postgresql/data
+volumes:
+  mawrid_pgdata:

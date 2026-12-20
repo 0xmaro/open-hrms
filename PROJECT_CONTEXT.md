@@ -1,0 +1,166 @@
+# Mawrid HR (مورد) — Project Context
+
+> Living document. Updated at the end of every milestone.
+> Last updated: 2026-12-20 — Milestone 1 (Backend foundation)
+
+## 1. Product
+
+**Mawrid HR / مورد** is an independent HR management platform: a web admin dashboard,
+an Android employee/manager app (Flutter), one REST API and one PostgreSQL database.
+The feature set was inspired by the public marketing pages of jisr.net. It has its own
+name, colours and UI. No Jisr code, branding or assets are used.
+
+### Reference research (what was actually accessed)
+Pages fetched successfully (public marketing pages only, no login):
+`/ar`, `/en`, `/en/human-resource-management`, `/en/attendance-management`,
+`/en/payroll-management`, `/en/ats-system`, `/en/employee-performance-management`, `/en/pricing`.
+
+Not accessed: the product itself (signin.jisr.net needs an account), the Arabic product
+sub-pages, compliance, integrations and feature-list pages, and the Zendesk knowledge base.
+The marketing pages show no real screens, approval chains or role matrix. Those parts of the
+design below are our own assumptions.
+
+### Feature inventory (from the public pages)
+| Module | Features seen on the site | In MVP? |
+|---|---|---|
+| Core HR | Employee profiles, org chart, departments, multi-entity, custom groups, onboarding/offboarding | Yes (except multi-entity, dynamic groups) |
+| Attendance | Mobile punch with geo-fence, biometric devices, shifts and templates, late/early policies, overtime, punch correction | Yes: punch, schedule, late, absence, reports. Later: geofence, shifts, corrections |
+| Leave | Leave requests in the app, Saudi leave types (sick, maternity, Hajj…) | Yes |
+| Payroll | Pay runs, fixed/variable pay, allowances, deductions, payslips, WPS/Mudad, GOSI, EOS | Yes: components, runs, payslips. Later: GOSI, WPS file, EOS |
+| Self-service | Mobile app: punch, leave, payslips, requests, notifications | Yes |
+| Workflows | Conditional approval routing | Yes, single level: direct manager, then HR fallback |
+| Recruitment (ATS) | Hiring requests, pipeline, CV parsing, career page | Later |
+| Performance | Cycles, 360 feedback, calibration | Later |
+| Spend | Expenses, travel | Out of scope |
+| Gov. integrations | Mudad, GOSI, Muqeem, Qiwa | Out of scope (needs official API access) |
+
+### Assumptions (please confirm or correct)
+- Region: Saudi Arabia. Currency SAR, work week Sun–Thu, Arabic primary, English secondary.
+- One company (single tenant) for the MVP.
+- Leave approval: the employee's direct manager approves. If there is no manager, HR approves.
+- Payroll: net = basic + allowances − deductions. No GOSI/tax rules in the MVP.
+- File storage for documents: local disk in development, S3-compatible storage later.
+
+## 2. Technology stack
+| Layer | Choice | Why |
+|---|---|---|
+| Backend | Node.js 20+ · TypeScript · Express 5 | One language with the web app, large ecosystem, easy to run on Windows |
+| ORM / DB | Prisma 6 · PostgreSQL 16 | Type-safe queries, versioned migrations, relational data with real constraints |
+| Validation | Zod | One schema for runtime validation and types |
+| Auth | JWT access token (15 min) + rotating refresh token (hashed in DB), bcrypt passwords | Works for both web and mobile, refresh tokens can be revoked |
+| Web dashboard | React + Vite + TypeScript, TanStack Query, react-i18next | Fast SPA, simple RTL support (Milestone 4) |
+| Mobile | Flutter (Android) · Dio · Riverpod · flutter_secure_storage · intl | Native app, RTL built in (Milestone 5) |
+| Tests | Vitest + Supertest against a real Postgres test database | Tests the real SQL, not mocks |
+| Dev infra | docker-compose (Postgres) | Same database on Windows, macOS and Linux |
+
+## 3. Architecture
+```
+ ┌───────────────┐   ┌──────────────────┐
+ │ Web dashboard │   │ Android (Flutter)│
+ │ React (HR,    │   │ Employee/Manager │
+ │ Admin, Mgr)   │   │                  │
+ └──────┬────────┘   └────────┬─────────┘
+        │  HTTPS JSON /api/v1 │  Bearer JWT
+        └──────────┬──────────┘
+           ┌───────▼────────┐
+           │ Express API    │  auth → RBAC → zod validation → service → Prisma
+           │ (modules/*)    │  audit log + notifications created inside services
+           └───────┬────────┘
+           ┌───────▼────────┐
+           │ PostgreSQL 16  │
+           └────────────────┘
+```
+
+### Roles and permissions (RBAC)
+| Permission | ADMIN | HR | MANAGER | EMPLOYEE |
+|---|---|---|---|---|
+| Manage users & roles | ✔ | | | |
+| Manage departments/positions | ✔ | ✔ | | |
+| Read all employees / write employees | ✔ | ✔ | team only (read) | self only (read) |
+| Attendance: own punch | ✔ | ✔ | ✔ | ✔ |
+| Attendance: view all / configure | ✔ | ✔ | team (view) | |
+| Leave: request own | ✔ | ✔ | ✔ | ✔ |
+| Leave: approve | ✔ | ✔ | direct reports | |
+| Leave types/policies | ✔ | ✔ | | |
+| Payroll: run/approve | ✔ | ✔ | | |
+| Payslips: own | ✔ | ✔ | ✔ | ✔ |
+| Reports | ✔ | ✔ | team | |
+
+Permissions live in `backend/src/auth/rbac.ts`. "Team" and "self" scoping is done in the services.
+
+### API (base `/api/v1`)
+| Area | Endpoints | Status |
+|---|---|---|
+| Health | `GET /health` | ✅ M1 |
+| Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` | ✅ M1 |
+| Departments | `GET/POST /departments`, `GET/PATCH/DELETE /departments/:id` | ✅ M1 |
+| Positions | `GET/POST /positions`, `PATCH/DELETE /positions/:id` | ✅ M1 |
+| Employees | `GET /employees` (search, filter, paging), `POST /employees`, `GET/PATCH /employees/:id`, `POST /employees/:id/status`, `GET /employees/:id/team` | ✅ M1 |
+| Users | `GET /users`, `POST /users`, `PATCH /users/:id` (role, active) | ✅ M1 |
+| Attendance | `POST /attendance/check-in`, `POST /attendance/check-out`, `GET /attendance/me`, `GET /attendance`, `GET /attendance/report`, `GET/PUT /attendance/schedule` | M2 |
+| Leave | `GET/POST /leave-types`, `GET /leave/balances/me`, `POST /leave/requests`, `GET /leave/requests`, `POST /leave/requests/:id/approve|reject|cancel` | M2 |
+| Payroll | `GET/PUT /payroll/salary/:employeeId`, `POST /payroll/runs`, `GET /payroll/runs/:id`, `POST /payroll/runs/:id/approve`, `GET /payslips/me` | M3 |
+| Notifications | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all` | M2 |
+| Dashboard | `GET /dashboard/hr`, `GET /dashboard/manager`, `GET /dashboard/me` | M3 |
+
+### Database
+Full schema: `backend/prisma/schema.prisma`. Tables: `User`, `RefreshToken`, `Department`,
+`Position`, `Employee`, `EmployeeDocument`, `WorkSchedule`, `AttendanceRecord`, `LeaveType`,
+`LeaveBalance`, `LeaveRequest`, `SalaryStructure`, `SalaryComponent`, `PayrollRun`, `Payslip`,
+`Notification`, `AuditLog`. The whole MVP schema is created in Milestone 1 so later milestones
+add logic without breaking the data model.
+
+## 4. Folder structure
+```
+mawrid-hr/
+├── PROJECT_CONTEXT.md
+├── docker-compose.yml          # Postgres for development
+├── backend/                    # Express + Prisma API
+│   ├── prisma/  schema.prisma, migrations/, seed.ts
+│   ├── src/
+│   │   ├── config/env.ts       # env validation (zod)
+│   │   ├── lib/                # prisma client, errors, jwt, password, audit
+│   │   ├── auth/rbac.ts        # roles → permissions
+│   │   ├── middleware/         # authenticate, authorize, validate, errors
+│   │   ├── modules/<area>/     # routes.ts (+ service.ts / schemas.ts)
+│   │   ├── app.ts              # express app (no listen)
+│   │   └── server.ts           # entry point
+│   └── tests/                  # vitest + supertest
+├── web/                        # React dashboard (Milestone 4)
+└── mobile/                     # Flutter app (Milestone 5)
+```
+
+## 5. Milestones
+| # | Milestone | Status |
+|---|---|---|
+| 1 | Backend foundation: project, DB schema, auth, RBAC, departments, positions, employees, users, seed, tests | ✅ Done |
+| 2 | Attendance, leave, notifications and approvals APIs | ⏳ Next |
+| 3 | Payroll and payslips, dashboard/report endpoints | |
+| 4 | Web dashboard (React): login, HR dashboard, employees, attendance, leave, payroll, settings, AR/EN | |
+| 5 | Flutter Android app: login, home, punch, leave, profile, payslips, notifications, manager approvals | |
+| 6 | End-to-end testing, RTL checks, bug fixes | |
+| 7 | APK: app ID, signing, debug + release builds, install guide | |
+
+## 6. Completed work log
+### Milestone 1 — 2026-12-20
+- Backend project (TypeScript, Express 5, Prisma 6), env validation, security middleware
+  (helmet, CORS allow-list, rate limit on login), central error handler.
+- Full MVP Prisma schema and first migration.
+- Auth: login, refresh-token rotation, logout, me, change-password.
+- RBAC with 4 roles, plus self/team scoping in the employees service.
+- CRUD for departments, positions, employees (with status changes for onboarding/offboarding), users.
+- Audit log on write actions.
+- Seed script with demo company data (passwords come from `SEED_DEFAULT_PASSWORD`).
+- Integration tests (Vitest + Supertest) against a separate test database.
+
+## 7. Decisions
+- Money uses `Decimal(12,2)`, never floats.
+- Dates for attendance/leave are stored as `DATE` (no time zone); punches are `timestamptz`.
+  Company time zone comes from env `COMPANY_TZ` (default `Asia/Riyadh`).
+- Refresh tokens are random 48-byte strings. Only their SHA-256 hash is stored. They rotate on each use.
+- Bilingual data fields (`nameEn`/`nameAr`) for lookups. UI strings live in the clients.
+
+## 8. Remaining work / open questions
+- See milestones 2–7.
+- Need from the product owner: confirm the assumptions in §1, and screenshots of real HR
+  screens if you want closer workflows.
