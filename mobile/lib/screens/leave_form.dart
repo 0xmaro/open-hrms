@@ -134,7 +134,7 @@ class _LeaveFormScreenState extends ConsumerState<LeaveFormScreen> {
               if (bal != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 4, top: 6),
-                  child: Text(s.t('leave.available', {'count': f.number(bal['remaining'])}),
+                  child: Text(s.t('leave.available', {'days': f.days(bal['remaining'])}),
                       style: const TextStyle(color: Brand.teal)),
                 ),
               const SizedBox(height: 16),

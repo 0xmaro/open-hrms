@@ -42,6 +42,10 @@ class HomeScreen extends ConsumerWidget {
       body: AsyncBody<Json>(
         value: dash,
         onRetry: () => ref.invalidate(dashboardMeProvider),
+        onRefresh: () async {
+          ref.invalidate(dashboardMeProvider);
+          await ref.read(dashboardMeProvider.future);
+        },
         builder: (d) {
           if (d['employee'] == null) {
             return EmptyView(text: s.t('dash.noEmployee'), icon: Icons.person_off_outlined);
@@ -77,7 +81,7 @@ class HomeScreen extends ConsumerWidget {
                   StatTile(
                     icon: Icons.beach_access_outlined,
                     label: s.t('dash.annualLeft'),
-                    value: annual.isEmpty ? '—' : '${f.number(annual['remaining'])} ${s.t('common.days')}',
+                    value: annual.isEmpty ? '—' : f.days(annual['remaining']),
                     onTap: () => context.go('/leave'),
                   ),
                   StatTile(
@@ -229,7 +233,13 @@ class _PunchCardState extends ConsumerState<PunchCard> {
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       key: const Key('punchButton'),
-                      style: FilledButton.styleFrom(backgroundColor: Brand.accent, foregroundColor: Brand.ink),
+                      // Keep the busy state visible on the teal card (the default disabled colours vanish there).
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Brand.accent,
+                        foregroundColor: Brand.ink,
+                        disabledBackgroundColor: Brand.accent.withValues(alpha: 0.6),
+                        disabledForegroundColor: Brand.ink,
+                      ),
                       onPressed: _busy ? null : () => _punch(!checkedIn),
                       icon: _busy
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))

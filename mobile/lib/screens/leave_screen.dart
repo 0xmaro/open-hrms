@@ -101,7 +101,7 @@ class LeaveScreen extends ConsumerWidget {
                           StatusChip('${r['status']}'),
                         ]),
                         const SizedBox(height: 6),
-                        Text('${f.date(r['startDate'])} – ${f.date(r['endDate'])} · ${f.number(r['days'])} ${s.t('common.days')}'),
+                        Text('${f.dateRange(r['startDate'], r['endDate'])} · ${f.days(r['days'])}'),
                         if ((r['reason'] ?? '').toString().isNotEmpty)
                           Text('${r['reason']}', style: const TextStyle(color: Brand.muted)),
                         if ((r['decisionNote'] ?? '').toString().isNotEmpty)

@@ -22,6 +22,10 @@ class PayslipsScreen extends ConsumerWidget {
       body: AsyncBody<List<Json>>(
         value: slips,
         onRetry: () => ref.invalidate(payslipsProvider),
+        onRefresh: () async {
+          ref.invalidate(payslipsProvider);
+          await ref.read(payslipsProvider.future);
+        },
         isEmpty: (l) => l.isEmpty,
         emptyText: s.t('dash.noPayslip'),
         builder: (list) => RefreshPage(
@@ -68,6 +72,10 @@ class PayslipDetailScreen extends ConsumerWidget {
       body: AsyncBody<Json>(
         value: slip,
         onRetry: () => ref.invalidate(payslipProvider(id)),
+        onRefresh: () async {
+          ref.invalidate(payslipProvider(id));
+          await ref.read(payslipProvider(id).future);
+        },
         builder: (p) {
           final run = asMap(p['run']);
           final lines = asList(p['lines']);

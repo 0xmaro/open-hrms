@@ -137,7 +137,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       key: const Key('serverButton'),
                       onPressed: () => showServerSheet(context),
                       icon: const Icon(Icons.dns_outlined, size: 18),
-                      label: Text('${s.t('server.title')}: $server', textDirection: TextDirection.ltr),
+                      // The label follows the app direction; only the URL is isolated as LTR
+                      // (U+2066 ... U+2069) so in Arabic the label stays on the right.
+                      label: Text('${s.t('server.title')}: \u2066$server\u2069'),
                     ),
                   ],
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,18 +57,35 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class AppShell extends StatelessWidget {
+/// Data shown by each bottom tab. The tabs stay alive in an IndexedStack, so without this a tab
+/// kept showing what it loaded the first time (found on the emulator: a new payslip never
+/// appeared until the app was restarted).
+List<ProviderOrFamily> tabProviders(int index) => switch (index) {
+      0 => [dashboardMeProvider, todayProvider],
+      1 => [myAttendanceProvider, todayProvider],
+      2 => [balancesProvider, myRequestsProvider],
+      3 => [payslipsProvider],
+      _ => const [],
+    };
+
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        onDestinationSelected: (i) {
+          // Reload in the background; AsyncBody keeps showing the old data until the new data arrives.
+          for (final p in tabProviders(i)) {
+            ref.invalidate(p);
+          }
+          shell.goBranch(i, initialLocation: i == shell.currentIndex);
+        },
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: s.t('nav.home')),

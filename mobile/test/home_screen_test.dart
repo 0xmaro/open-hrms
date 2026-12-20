@@ -23,7 +23,7 @@ void main() {
     expect(find.text('أهلًا سارة علي'), findsOneWidget);
     expect(find.text('تسجيل الحضور'), findsOneWidget); // punch button
     expect(find.text('الدوام 08:00–17:00'), findsOneWidget);
-    expect(find.text('16 يوم'), findsOneWidget); // annual balance
+    expect(find.text('16 يومًا'), findsOneWidget); // annual balance
     expect(find.text('9,850.00 ر.س'), findsOneWidget); // last payslip
 
     // In RTL the greeting starts at the right edge of the screen.

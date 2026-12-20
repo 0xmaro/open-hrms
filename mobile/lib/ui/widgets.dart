@@ -28,6 +28,10 @@ void toast(BuildContext context, String text, {bool error = false}) {
 }
 
 /// Loading / error-with-retry / data for an [AsyncValue]. [isEmpty] shows the empty state.
+///
+/// When [onRefresh] is given (screens where this is the whole body), the empty and error
+/// states can be pulled down to reload, like the data list. Without it a user on an empty
+/// screen had no way to see new data (found on the emulator with payslips).
 class AsyncBody<T> extends StatelessWidget {
   const AsyncBody({
     super.key,
@@ -36,6 +40,7 @@ class AsyncBody<T> extends StatelessWidget {
     required this.builder,
     this.isEmpty,
     this.emptyText,
+    this.onRefresh,
   });
 
   final AsyncValue<T> value;
@@ -43,6 +48,10 @@ class AsyncBody<T> extends StatelessWidget {
   final Widget Function(T data) builder;
   final bool Function(T data)? isEmpty;
   final String? emptyText;
+  final Future<void> Function()? onRefresh;
+
+  Widget _refreshable(Widget child) =>
+      onRefresh == null ? child : RefreshableCenter(onRefresh: onRefresh!, child: child);
 
   @override
   Widget build(BuildContext context) {
@@ -50,19 +59,41 @@ class AsyncBody<T> extends StatelessWidget {
     return value.when(
       skipLoadingOnRefresh: true,
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: errorText(s, e), onRetry: onRetry),
-      data: (d) => (isEmpty?.call(d) ?? false) ? EmptyView(text: emptyText ?? s.t('common.empty')) : builder(d),
+      error: (e, _) => _refreshable(ErrorView(message: errorText(s, e), onRetry: onRetry)),
+      data: (d) =>
+          (isEmpty?.call(d) ?? false) ? _refreshable(EmptyView(text: emptyText ?? s.t('common.empty'))) : builder(d),
     );
   }
+}
+
+/// Centers [child] in the available space and supports pull-to-refresh.
+class RefreshableCenter extends StatelessWidget {
+  const RefreshableCenter({super.key, required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: onRefresh,
+    child: LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight, minWidth: box.maxWidth),
+          child: Center(child: child),
+        ),
+      ),
+    ),
+  );
 }
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
   @override
   Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
-      );
+    padding: EdgeInsets.all(32),
+    child: Center(child: CircularProgressIndicator()),
+  );
 }
 
 class ErrorView extends StatelessWidget {
@@ -71,23 +102,25 @@ class ErrorView extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_rounded, size: 40, color: Brand.muted),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: Text(S.of(context).t('common.retry')),
-            ),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off_rounded, size: 40, color: Brand.muted),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: Text(S.of(context).t('common.retry')),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class EmptyView extends StatelessWidget {
@@ -96,17 +129,23 @@ class EmptyView extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 40, color: Brand.muted),
-            const SizedBox(height: 8),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted)),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 40, color: Brand.muted),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Brand.muted),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// A scrollable page that supports pull-to-refresh even when the content is short.
@@ -117,13 +156,13 @@ class RefreshPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: children,
-        ),
-      );
+    onRefresh: onRefresh,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: children,
+    ),
+  );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -133,12 +172,16 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-        child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
-          ?trailing,
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 /// Coloured pill for a status code (PENDING, APPROVED, LATE…).
@@ -147,20 +190,22 @@ class StatusChip extends StatelessWidget {
   final String status;
 
   Color get _color => switch (status) {
-        'APPROVED' || 'PRESENT' || 'PAID' => Brand.success,
-        'PENDING' || 'LATE' || 'INCOMPLETE' || 'DRAFT' => Brand.warning,
-        'REJECTED' || 'ABSENT' => Brand.danger,
-        'ON_LEAVE' => Brand.teal,
-        _ => Brand.muted,
-      };
+    'APPROVED' || 'PRESENT' || 'PAID' => Brand.success,
+    'PENDING' || 'LATE' || 'INCOMPLETE' || 'DRAFT' => Brand.warning,
+    'REJECTED' || 'ABSENT' => Brand.danger,
+    'ON_LEAVE' => Brand.teal,
+    _ => Brand.muted,
+  };
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: _color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-        child: Text(S.of(context).t('status.$status'),
-            style: TextStyle(color: _color, fontSize: 12, fontWeight: FontWeight.w600)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(color: _color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+    child: Text(
+      S.of(context).t('status.$status'),
+      style: TextStyle(color: _color, fontSize: 12, fontWeight: FontWeight.w600),
+    ),
+  );
 }
 
 class StatTile extends StatelessWidget {
@@ -172,21 +217,27 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (icon != null) Icon(icon, color: Brand.teal, size: 22),
-              if (icon != null) const SizedBox(height: 8),
-              Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Brand.ink)),
-              const SizedBox(height: 2),
-              Text(label, style: const TextStyle(color: Brand.muted, fontSize: 12.5)),
-            ]),
-          ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (icon != null) Icon(icon, color: Brand.teal, size: 22),
+            if (icon != null) const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Brand.ink),
+            ),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(color: Brand.muted, fontSize: 12.5)),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 Future<bool> confirm(BuildContext context, String message) async {

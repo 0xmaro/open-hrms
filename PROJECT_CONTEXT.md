@@ -1,7 +1,7 @@
 # Mawrid HR (مورد) — Project Context
 
 > Living document. Updated at the end of every milestone.
-> Last updated: 2026-12-20 — All 7 milestones done (backend, web dashboard, Flutter app, tests, APKs)
+> Last updated: 2026-12-20 — All 7 milestones done; Android app tested on an emulator, bugs fixed, split APKs
 
 ## 1. Product
 
@@ -208,8 +208,7 @@ mawrid-hr/
   notification and the request in the approvals inbox, team today, self-approval refused (403),
   manager approves, double decision refused (409), employee gets LEAVE_APPROVED, mark read / read all,
   balance updated, cancel of the future approved leave, payslip access rules.
-- **Not done: on-device testing.** No emulator or phone was available on the build machine, so the app
-  UI was only checked through widget tests, not on a real device.
+- On-device testing was done later the same day (see "On-device test" below).
 
 ### Milestone 7 — 2026-12-20 (APK)
 - Android SDK: platform-tools, platforms;android-36 (Gradle also added android-35), build-tools 36.0.0,
@@ -220,6 +219,49 @@ mawrid-hr/
   permissions INTERNET + location. Signed with the **debug key** because `android/key.properties`
   does not exist yet (see README "Release signing").
 - APKs are build outputs and are not committed to git.
+
+### On-device test — 2026-12-20 (Android emulator)
+- Emulator: Android 16 (API 36, `google_apis` x86_64 image, Pixel 6 profile, AVD `mawrid_api36`),
+  emulator 37.3.10, windowed with `-gpu host` (Intel UHD 630). The universal `app-release.apk` and the
+  `app-x86_64-release.apk` split were installed with `adb`, against the real local API at `http://10.0.2.2:4000`.
+  Driven with `adb shell input`, checked with `adb exec-out screencap` screenshots (each one read for RTL
+  layout, clipped text and overflow) and `adb logcat`. No crashes in logcat.
+- Walked through as **employee**: login (Arabic RTL), home dashboard, check-in with location **denied**,
+  check-out with location **allowed** (lat/lng stored in the database after the fix below), my attendance,
+  leave request (type, date pickers, reason) + cancel, payslip list + detail, notifications (mark one / all
+  read, badge clears), profile (Arabic ↔ English switch, server address sheet: test OK, wrong port shows
+  the error), logout. As **manager**: home links, approvals inbox (approved one request, rejected one with
+  a reason — the employee then saw both and the reason), team today, notifications.
+- Emulator problem (not an app bug): on this Linux machine the headless and software-GPU modes
+  (`-no-window`, `-gpu swiftshader_indirect`, `-gpu guest`) crashed the emulator in
+  `libgfxstream_backend.so` (SIGILL/SIGSEGV) when Flutter drew its first frame. The windowed `-gpu host`
+  mode works. Documented in the README.
+- **Bugs found and fixed** (`flutter analyze` clean, `flutter test` 22 tests pass, 6 new):
+  1. Punch never carried a location: Google's fused provider opened its "Location Accuracy" dialog on
+     every punch and the 8 s fix timed out behind it. Now uses the platform LocationManager
+     (`forceLocationManager`) with a last-known-position fallback (`lib/core/location.dart`, test added).
+  2. Tabs showed stale data forever (they stay alive in an IndexedStack): a released payslip did not
+     appear until the app was restarted. Each tab now reloads its data when selected (`router.dart`, test).
+  3. Empty and error states could not be pulled to refresh and sat in the top corner instead of the
+     centre. `AsyncBody` now takes `onRefresh` and centres them (`ui/widgets.dart`, test).
+  4. Login screen: "Server address: http://…" was forced LTR, so in Arabic the label and URL swapped
+     sides. Now only the URL is isolated as LTR. The same fix for the "use default" button in the sheet.
+  5. Profile: email, employee number and server URL were left-aligned on the Arabic screen.
+  6. Server sheet kept showing "Connected" after the address was edited (stale test result).
+  7. "1 days" in English; Arabic day counts now use يوم / يومان / أيام / يومًا (`Fmt.days`, test).
+  8. One-day leave showed "24 Dec – 24 Dec"; now one date (`Fmt.dateRange`, test).
+  9. Check-in button almost invisible while busy (default disabled colours on the teal card).
+  10. Reject dialog: the reason field now gets focus; team-today rows put punch times on their own line.
+- Dev database left tidy: test leave requests cancelled (one stays REJECTED — the API has no way to
+  remove a decided request), the temporary Nov 2026 payroll run used to test payslips was deleted with
+  its notifications, and the test punches were removed. Leave notifications from the test remain.
+
+### APKs after the fixes — 2026-12-20
+`flutter build apk --release --split-per-abi` (sizes as Flutter reports them, 1 MB = 10^6 bytes):
+`app-armeabi-v7a-release.apk` 17.9 MB, `app-arm64-v8a-release.apk` 20.0 MB, `app-x86_64-release.apk`
+21.3 MB (version codes 1001 / 2001 / 4001). Universal `app-release.apk` 56.9 MB. All in
+`mobile/build/app/outputs/flutter-apk/`, all still signed with the **debug key** (the product owner chose
+not to create a release keystore yet). `app-debug.apk` there is from before these fixes.
 
 ## 7. Decisions
 - Money uses `Decimal(12,2)`, never floats.
@@ -237,10 +279,16 @@ mawrid-hr/
 - After a password change the app signs out, because the API revokes every refresh token.
 
 ## 8. Remaining work / open questions
-- On-device test of the APK (emulator or phone) — not done yet.
-- Create a real release keystore (`keytool`) and `android/key.properties` before distributing outside testing.
+- On-device test on a **real phone** (done on an emulator only). Worth checking there: GPS fix time
+  indoors, the location permission flow, and small screens (tested on a 1080×2400 Pixel 6 profile).
+- Create a real release keystore (`keytool`) and `android/key.properties` before distributing outside
+  testing — the product owner decided not to create it yet (2026-12-20). Steps are in the README.
 - Production: HTTPS for the API, disable cleartext in the app, `--dart-define=API_URL=https://...`.
-- Smaller APKs: `flutter build apk --release --split-per-abi` (one APK per CPU type) or an App Bundle for Play.
+- App Bundle for Google Play (`flutter build appbundle --release`) once there is a release key.
+  Split APKs per CPU type are done (see §6).
+- Small things seen on the device and left as they are: approving a leave has no confirmation dialog;
+  the date picker header uses Arabic-Indic digits while the rest of the app uses Latin digits;
+  notification texts come from the API as fixed strings (e.g. ISO dates).
 - Later features: geofenced punch, shifts, punch corrections, push notifications (FCM), document uploads,
   GOSI / WPS / end-of-service in payroll, ATS and performance modules.
 - Need from the product owner: confirm the assumptions in §1, and screenshots of real HR

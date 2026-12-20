@@ -11,7 +11,7 @@ employees and managers. Both use one REST API and one PostgreSQL database.
 |---|---|---|
 | REST API (Node.js, TypeScript, Express, Prisma) | `backend/` | ✅ Auth, RBAC, employees, attendance, leave, payroll, notifications, dashboards |
 | Web dashboard (React) | `web/` | ✅ All HR / manager / employee screens, Arabic + English |
-| Android app (Flutter) | `mobile/` | ✅ Punch, attendance, leave, payslips, notifications, profile, manager approvals, Arabic + English |
+| Android app (Flutter) | `mobile/` | ✅ Punch, attendance, leave, payslips, notifications, profile, manager approvals, Arabic + English. Tested on an Android 16 emulator |
 
 ## Run the backend locally
 
@@ -114,8 +114,22 @@ flutter build apk --debug          # → build/app/outputs/flutter-apk/app-debug
 flutter build apk --release        # → build/app/outputs/flutter-apk/app-release.apk
 ```
 Reference sizes (Flutter 3.50.3): debug ≈ 175 MB, release ≈ 57 MB (all CPU types in one file).
-For smaller files use `flutter build apk --release --split-per-abi` and install the `arm64-v8a` one
-on modern phones. The first build downloads Gradle and SDK parts and can take 20–30 minutes.
+The first build downloads Gradle and SDK parts and can take 20–30 minutes.
+
+**Smaller APKs (one per CPU type):**
+```bash
+flutter build apk --release --split-per-abi
+```
+| File (in `build/app/outputs/flutter-apk/`) | Size | Use it for |
+|---|---|---|
+| `app-arm64-v8a-release.apk` | ≈ 20 MB | almost every phone from the last ~8 years |
+| `app-armeabi-v7a-release.apk` | ≈ 18 MB | old 32-bit phones |
+| `app-x86_64-release.apk` | ≈ 21 MB | the Android emulator on a PC |
+
+If you are not sure which one a phone needs, use the universal `app-release.apk`, or check with
+`adb shell getprop ro.product.cpu.abi`. Split APKs get version codes 1001/2001/4001 (Flutter adds
+1000 × ABI number), so a split APK can replace a universal one but not the other way round.
+For Google Play, build an App Bundle instead: `flutter build appbundle --release`.
 
 Optional: bake in a default server address, so testers do not need to type it:
 ```bash
@@ -123,6 +137,49 @@ flutter build apk --release --dart-define=API_URL=http://192.168.1.20:4000
 ```
 Without it, the default is `http://10.0.2.2:4000` (the PC, as seen from the Android emulator).
 The address can always be changed in the app: **Server address** on the login screen or in Profile.
+
+### Test on the Android emulator (no phone needed)
+Install the emulator and a system image once (≈ 2.5 GB download). The app inside the emulator
+reaches the API on your PC at `http://10.0.2.2:4000`, which is the app's default server address.
+
+Linux:
+```bash
+SDK=$HOME/Android/Sdk
+$SDK/cmdline-tools/latest/bin/sdkmanager "emulator" "system-images;android-36;google_apis;x86_64"
+echo no | $SDK/cmdline-tools/latest/bin/avdmanager create avd -n mawrid_api36 \
+  -k "system-images;android-36;google_apis;x86_64" -d pixel_6
+$SDK/emulator/emulator -avd mawrid_api36 -gpu host &      # opens the emulator window
+adb wait-for-device
+adb install -r mobile/build/app/outputs/flutter-apk/app-x86_64-release.apk
+```
+Linux needs KVM (`ls -l /dev/kvm`; your user must be allowed to use it).
+
+Windows (PowerShell):
+```powershell
+$sdk = "$env:LOCALAPPDATA\Android\Sdk"
+& "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "emulator" "system-images;android-36;google_apis;x86_64"
+"no" | & "$sdk\cmdline-tools\latest\bin\avdmanager.bat" create avd -n mawrid_api36 `
+  -k "system-images;android-36;google_apis;x86_64" -d pixel_6
+Start-Process "$sdk\emulator\emulator.exe" -ArgumentList "-avd", "mawrid_api36", "-gpu", "host"
+& "$sdk\platform-tools\adb.exe" wait-for-device
+& "$sdk\platform-tools\adb.exe" install -r mobile\build\app\outputs\flutter-apk\app-x86_64-release.apk
+```
+Windows needs hardware virtualisation: turn on **Windows Hypervisor Platform** in
+"Turn Windows features on or off" (or install the Android Emulator hypervisor driver), then restart.
+Android Studio's **Device Manager** can do the same steps with a UI.
+
+Then start the API on the PC (`npm run dev` in `backend/`) and open **Mawrid** in the emulator.
+You can also run the debug build straight from the source with `flutter run` (in `mobile/`).
+
+Notes from testing:
+- Use the emulator window with the real GPU (`-gpu host`). On the Linux test machine the headless
+  modes (`-no-window`, and `-gpu swiftshader_indirect` / `guest`) crashed the emulator
+  (`libgfxstream_backend.so`) as soon as the Flutter app drew its first frame.
+- Location for a check-in: send a test position with `adb emu geo fix 46.6753 24.7136`
+  (longitude first), or use the emulator's Extended controls → Location.
+- Screenshots for a bug report: `adb exec-out screencap -p > screen.png`
+  (in PowerShell use `adb shell screencap -p /sdcard/s.png` then `adb pull /sdcard/s.png`,
+  because PowerShell corrupts binary output in a `>` redirect).
 
 ### 3. Point the app at your PC (physical phone)
 The phone and the PC must be on the same Wi-Fi network.

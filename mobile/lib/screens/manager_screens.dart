@@ -52,6 +52,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
         content: TextField(
           key: const Key('rejectReason'),
           controller: ctrl,
+          autofocus: true,
           maxLines: 3,
           maxLength: 1000,
           decoration: InputDecoration(labelText: s.t('leave.rejectReason')),
@@ -79,6 +80,10 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       body: AsyncBody<List<Json>>(
         value: data,
         onRetry: () => ref.invalidate(approvalsProvider),
+        onRefresh: () async {
+          ref.invalidate(approvalsProvider);
+          await ref.read(approvalsProvider.future);
+        },
         isEmpty: (l) => l.isEmpty,
         emptyText: s.t('leave.noPending'),
         builder: (list) => RefreshPage(
@@ -97,8 +102,8 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                       Text(f.name(r['employee']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       Text(f.label(asMap(r['employee'])['department']), style: const TextStyle(color: Brand.muted)),
                       const SizedBox(height: 8),
-                      Text('${f.label(r['leaveType'])} · ${f.number(r['days'])} ${s.t('common.days')}'),
-                      Text('${f.date(r['startDate'])} – ${f.date(r['endDate'])}'),
+                      Text('${f.label(r['leaveType'])} · ${f.days(r['days'])}'),
+                      Text(f.dateRange(r['startDate'], r['endDate'])),
                       if ((r['reason'] ?? '').toString().isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
@@ -150,6 +155,10 @@ class TeamTodayScreen extends ConsumerWidget {
       body: AsyncBody<Json>(
         value: data,
         onRetry: () => ref.invalidate(managerDashProvider),
+        onRefresh: () async {
+          ref.invalidate(managerDashProvider);
+          await ref.read(managerDashProvider.future);
+        },
         builder: (d) {
           final team = asMap(d['team']);
           final rows = asList(team['rows']);
@@ -183,11 +192,15 @@ class TeamTodayScreen extends ConsumerWidget {
                   child: Card(
                     child: ListTile(
                       title: Text(f.name(r['employee'])),
+                      // Position on the first line, punch times on the second (they wrapped mid-phrase).
                       subtitle: Text([
                         f.label(asMap(r['employee'])['position']),
-                        if (r['checkIn'] != null) '${s.t('att.checkIn')} ${f.time(r['checkIn'])}',
-                        if (r['checkOut'] != null) '${s.t('att.checkOut')} ${f.time(r['checkOut'])}',
-                      ].join(' · ')),
+                        if (r['checkIn'] != null)
+                          [
+                            '${s.t('att.checkIn')} ${f.time(r['checkIn'])}',
+                            if (r['checkOut'] != null) '${s.t('att.checkOut')} ${f.time(r['checkOut'])}',
+                          ].join(' · '),
+                      ].join('\n')),
                       trailing: StatusChip('${r['state']}'),
                     ),
                   ),
@@ -201,7 +214,7 @@ class TeamTodayScreen extends ConsumerWidget {
                       child: ListTile(
                         title: Text(f.name(p['employee'])),
                         subtitle: Text(
-                            '${f.label(p['leaveType'])} · ${f.date(p['startDate'])} – ${f.date(p['endDate'])}'),
+                            '${f.label(p['leaveType'])} · ${f.dateRange(p['startDate'], p['endDate'])}'),
                       ),
                     ),
                   ),

@@ -53,6 +53,16 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
     }
   }
 
+  /// A test result belongs to the address it was run for; editing the address clears it.
+  void _edited() {
+    if (_status != null || _error != null) {
+      setState(() {
+        _status = null;
+        _error = null;
+      });
+    }
+  }
+
   Future<void> _save() async {
     final s = S.of(context);
     final url = normalizeServerUrl(_ctrl.text);
@@ -82,6 +92,7 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
             keyboardType: TextInputType.url,
             textDirection: TextDirection.ltr,
             autocorrect: false,
+            onChanged: (_) => _edited(),
             decoration: InputDecoration(hintText: s.t('server.hint'), errorText: _error),
           ),
           if (_status != null)
@@ -107,8 +118,11 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
             Expanded(child: FilledButton(onPressed: _save, child: Text(s.t('common.save')))),
           ]),
           TextButton(
-            onPressed: () => _ctrl.text = defaultApiUrl,
-            child: Text('${s.t('server.reset')} ($defaultApiUrl)'),
+            onPressed: () {
+              _ctrl.text = defaultApiUrl;
+              _edited();
+            },
+            child: Text('${s.t('server.reset')} (\u2066$defaultApiUrl\u2069)'),
           ),
         ],
       ),

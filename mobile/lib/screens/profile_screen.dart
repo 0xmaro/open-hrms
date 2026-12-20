@@ -91,7 +91,10 @@ class ProfileScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.dns_outlined, color: Brand.teal),
                 title: Text(s.t('server.title')),
-                subtitle: Text(server, textDirection: TextDirection.ltr),
+                subtitle: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(server, textDirection: TextDirection.ltr),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showServerSheet(context),
               ),
@@ -125,10 +128,12 @@ class _Info extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
         leading: Icon(icon, color: Brand.muted),
         title: Text(label, style: const TextStyle(color: Brand.muted, fontSize: 13)),
-        subtitle: Text(value,
-            textDirection: ltr ? TextDirection.ltr : null,
-            textAlign: TextAlign.start,
-            style: const TextStyle(color: Brand.ink, fontSize: 15)),
+        // LTR values (email, employee number) still sit on the start side of an Arabic screen.
+        subtitle: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(value,
+              textDirection: ltr ? TextDirection.ltr : null, style: const TextStyle(color: Brand.ink, fontSize: 15)),
+        ),
       );
 }
 

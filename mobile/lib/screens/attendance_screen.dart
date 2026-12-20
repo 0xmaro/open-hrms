@@ -22,6 +22,10 @@ class AttendanceScreen extends ConsumerWidget {
       body: AsyncBody<Json>(
         value: data,
         onRetry: () => ref.invalidate(myAttendanceProvider),
+        onRefresh: () async {
+          ref.invalidate(myAttendanceProvider);
+          await ref.read(myAttendanceProvider.future);
+        },
         builder: (d) {
           final sum = asMap(d['summary']);
           final records = asList(d['records']);

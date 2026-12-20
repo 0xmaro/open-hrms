@@ -51,6 +51,10 @@ class NotificationsScreen extends ConsumerWidget {
       body: AsyncBody<Json>(
         value: data,
         onRetry: () => ref.invalidate(notificationsProvider),
+        onRefresh: () async {
+          ref.invalidate(notificationsProvider);
+          await ref.read(notificationsProvider.future);
+        },
         isEmpty: (d) => asList(d['items']).isEmpty,
         emptyText: s.t('notif.none'),
         builder: (d) => RefreshPage(
