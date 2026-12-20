@@ -1,7 +1,7 @@
 # Mawrid HR (مورد) — Project Context
 
 > Living document. Updated at the end of every milestone.
-> Last updated: 2026-12-20 — Milestone 1 (Backend foundation)
+> Last updated: 2026-12-20 — Milestones 1–4 done (backend + web dashboard)
 
 ## 1. Product
 
@@ -97,11 +97,11 @@ Permissions live in `backend/src/auth/rbac.ts`. "Team" and "self" scoping is don
 | Positions | `GET/POST /positions`, `PATCH/DELETE /positions/:id` | ✅ M1 |
 | Employees | `GET /employees` (search, filter, paging), `POST /employees`, `GET/PATCH /employees/:id`, `POST /employees/:id/status`, `GET /employees/:id/team` | ✅ M1 |
 | Users | `GET /users`, `POST /users`, `PATCH /users/:id` (role, active) | ✅ M1 |
-| Attendance | `POST /attendance/check-in`, `POST /attendance/check-out`, `GET /attendance/me`, `GET /attendance`, `GET /attendance/report`, `GET/PUT /attendance/schedule` | M2 |
-| Leave | `GET/POST /leave-types`, `GET /leave/balances/me`, `POST /leave/requests`, `GET /leave/requests`, `POST /leave/requests/:id/approve|reject|cancel` | M2 |
-| Payroll | `GET/PUT /payroll/salary/:employeeId`, `POST /payroll/runs`, `GET /payroll/runs/:id`, `POST /payroll/runs/:id/approve`, `GET /payslips/me` | M3 |
-| Notifications | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all` | M2 |
-| Dashboard | `GET /dashboard/hr`, `GET /dashboard/manager`, `GET /dashboard/me` | M3 |
+| Attendance | `GET /attendance/today`, `POST /attendance/check-in`, `POST /attendance/check-out`, `GET /attendance/me`, `GET /attendance`, `GET /attendance/report`, `PUT /attendance/records`, `GET/POST /attendance/schedules`, `PATCH /attendance/schedules/:id` | ✅ M2 |
+| Leave | `GET/POST /leave/types`, `PATCH /leave/types/:id`, `GET /leave/balances/me`, `GET/PUT /leave/balances/:employeeId`, `POST /leave/requests`, `GET /leave/requests?scope=mine\|approvals\|all`, `GET /leave/requests/:id`, `POST /leave/requests/:id/approve\|reject\|cancel` | ✅ M2 |
+| Payroll | `GET /payroll/salaries`, `GET/PUT /payroll/salary/:employeeId`, `GET/POST /payroll/runs`, `GET/DELETE /payroll/runs/:id`, `POST /payroll/runs/:id/regenerate\|approve\|mark-paid`, `GET /payslips/me`, `GET /payslips/:id` | ✅ M3 |
+| Notifications | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all` | ✅ M2 |
+| Dashboard | `GET /dashboard/hr`, `GET /dashboard/manager`, `GET /dashboard/me` | ✅ M3 |
 
 ### Database
 Full schema: `backend/prisma/schema.prisma`. Tables: `User`, `RefreshToken`, `Department`,
@@ -126,7 +126,8 @@ mawrid-hr/
 │   │   ├── app.ts              # express app (no listen)
 │   │   └── server.ts           # entry point
 │   └── tests/                  # vitest + supertest
-├── web/                        # React dashboard (Milestone 4)
+├── web/                        # React + Vite dashboard
+│   └── src/ lib/ (api, auth, types, format), i18n/ (ar, en), components/, pages/
 └── mobile/                     # Flutter app (Milestone 5)
 ```
 
@@ -134,10 +135,10 @@ mawrid-hr/
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Backend foundation: project, DB schema, auth, RBAC, departments, positions, employees, users, seed, tests | ✅ Done |
-| 2 | Attendance, leave, notifications and approvals APIs | ⏳ Next |
-| 3 | Payroll and payslips, dashboard/report endpoints | |
-| 4 | Web dashboard (React): login, HR dashboard, employees, attendance, leave, payroll, settings, AR/EN | |
-| 5 | Flutter Android app: login, home, punch, leave, profile, payslips, notifications, manager approvals | |
+| 2 | Attendance, leave, notifications and approvals APIs | ✅ Done |
+| 3 | Payroll and payslips, dashboard/report endpoints | ✅ Done |
+| 4 | Web dashboard (React): login, HR dashboard, employees, attendance, leave, payroll, settings, AR/EN | ✅ Done |
+| 5 | Flutter Android app: login, home, punch, leave, profile, payslips, notifications, manager approvals | ⏳ Next |
 | 6 | End-to-end testing, RTL checks, bug fixes | |
 | 7 | APK: app ID, signing, debug + release builds, install guide | |
 
@@ -153,12 +154,34 @@ mawrid-hr/
 - Seed script with demo company data (passwords come from `SEED_DEFAULT_PASSWORD`).
 - Integration tests (Vitest + Supertest) against a separate test database.
 
+### Milestones 2–3 — 2026-12-20
+- Attendance (punch, lateness vs schedule in `COMPANY_TZ`, reports with absence detection, HR corrections, schedules).
+- Leave (types, yearly balances created on demand, working-day counting, overlap/balance checks,
+  manager or HR approval, no self-approval, cancellation with refund).
+- Notifications for late arrival, leave requested/approved/rejected and payslip release.
+- Payroll (salary + components, monthly runs prorated for joiners/leavers, unpaid-leave deduction
+  at (basic+allowances)/30 per day, draft → approved → paid), self-service payslips, dashboards.
+- 52 integration tests passing (`npm test` in `backend/`). A pinned test clock (`src/lib/clock.ts`) makes time-based tests deterministic.
+
+### Milestone 4 — 2026-12-20
+- React 19 + Vite + TanStack Query + i18next. Arabic (RTL, default) and English (LTR), switched live.
+- Pages: login, role-based dashboard (HR / manager / employee), employees list + create/edit + detail
+  (profile, team, leave balances, salary, status changes), my attendance with punch, team attendance
+  (daily + summary report with CSV export), my leave + request form, approvals inbox, payroll runs
+  + run detail + salaries editor, payslip view (printable), organization (departments/positions),
+  settings (leave types, work schedules), users & roles, notifications, profile (password, language).
+- Navigation and routes are filtered by the permissions returned from `/auth/me`.
+- Checked in the browser: HR login, dashboard and employee list render in Arabic RTL with live data, no console errors.
+
 ## 7. Decisions
 - Money uses `Decimal(12,2)`, never floats.
 - Dates for attendance/leave are stored as `DATE` (no time zone); punches are `timestamptz`.
   Company time zone comes from env `COMPANY_TZ` (default `Asia/Riyadh`).
 - Refresh tokens are random 48-byte strings. Only their SHA-256 hash is stored. They rotate on each use.
 - Bilingual data fields (`nameEn`/`nameAr`) for lookups. UI strings live in the clients.
+- Web keeps the access token in memory and the refresh token in localStorage (simple for the MVP).
+  Hardening option for production: move the refresh token to an httpOnly cookie.
+- Payroll does not yet include GOSI, end-of-service or overtime. Those are listed as future work.
 
 ## 8. Remaining work / open questions
 - See milestones 2–7.

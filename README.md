@@ -4,13 +4,13 @@ An open HR management platform: employee records, attendance, leave, payroll, an
 self-service. It has a web dashboard for HR/admins and an Android app (Flutter) for
 employees and managers. Both use one REST API and one PostgreSQL database.
 
-> Status: **Milestone 1 of 7 done** (backend foundation). See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
+> Status: **Milestones 1–4 of 7 done** (backend + web dashboard). See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 > for the architecture, database design, API list and roadmap.
 
 | Part | Folder | Status |
 |---|---|---|
-| REST API (Node.js, TypeScript, Express, Prisma) | `backend/` | Auth, RBAC, departments, positions, employees, users ✅ |
-| Web dashboard (React) | `web/` | Milestone 4 |
+| REST API (Node.js, TypeScript, Express, Prisma) | `backend/` | ✅ Auth, RBAC, employees, attendance, leave, payroll, notifications, dashboards |
+| Web dashboard (React) | `web/` | ✅ All HR / manager / employee screens, Arabic + English |
 | Android app (Flutter) | `mobile/` | Milestone 5 |
 
 ## Run the backend locally
@@ -47,6 +47,17 @@ Demo logins (password = your `SEED_DEFAULT_PASSWORD`):
 | HR | hr@mawrid.local |
 | Manager | manager@mawrid.local |
 | Employee | employee@mawrid.local |
+
+## Run the web dashboard
+
+```bash
+cd web
+npm install
+npm run dev                 # → http://localhost:5173 (proxies /api to localhost:4000)
+```
+
+For a production build: `npm run build`, then serve `web/dist/`. Set `VITE_API_URL` to the
+API origin, and add that web origin to the API's `CORS_ORIGINS`.
 
 ### Tests
 
