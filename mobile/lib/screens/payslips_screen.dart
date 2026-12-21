@@ -84,10 +84,18 @@ class PayslipDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Card(
-                color: Brand.teal,
+              Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: [Brand.tealDark, Brand.teal],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [BoxShadow(color: Color(0x28073B38), blurRadius: 16, offset: Offset(0, 6))],
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(f.month(asNum(run['periodYear']).toInt(), asNum(run['periodMonth']).toInt()),
                         style: const TextStyle(color: Colors.white70)),

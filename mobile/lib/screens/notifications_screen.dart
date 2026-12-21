@@ -67,16 +67,33 @@ class NotificationsScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Card(
-                  color: n['readAt'] == null ? const Color(0xFFEAF4F2) : null,
+                  color: n['readAt'] == null ? Brand.tealTint : null,
                   child: ListTile(
-                    leading: Icon(_icon('${n['type']}'), color: Brand.teal),
+                    leading: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: n['readAt'] == null ? Brand.teal : Brand.surface,
+                        shape: BoxShape.circle,
+                        border: n['readAt'] == null ? null : Border.all(color: Brand.line),
+                      ),
+                      child: Icon(
+                        _icon('${n['type']}'),
+                        color: n['readAt'] == null ? Colors.white : Brand.teal,
+                        size: 20,
+                      ),
+                    ),
                     title: Text('${(s.isAr ? n['titleAr'] : n['titleEn']) ?? ''}',
-                        style: TextStyle(fontWeight: n['readAt'] == null ? FontWeight.w700 : FontWeight.normal)),
+                        style: TextStyle(fontWeight: n['readAt'] == null ? FontWeight.w700 : FontWeight.w500)),
                     subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if ((s.isAr ? n['bodyAr'] : n['bodyEn']) != null) Text('${s.isAr ? n['bodyAr'] : n['bodyEn']}'),
+                      const SizedBox(height: 2),
                       Text('${f.date(n['createdAt'])} ${f.time(n['createdAt'])}',
                           style: const TextStyle(fontSize: 11.5, color: Brand.muted)),
                     ]),
+                    trailing: n['readAt'] == null
+                        ? Container(width: 8, height: 8, decoration: const BoxDecoration(color: Brand.tealMid, shape: BoxShape.circle))
+                        : null,
                     onTap: n['readAt'] == null ? () => _run(context, ref, '/notifications/${n['id']}/read') : null,
                   ),
                 ),

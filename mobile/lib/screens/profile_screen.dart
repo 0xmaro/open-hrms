@@ -80,7 +80,7 @@ class ProfileScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.lock_outline, color: Brand.teal),
                 title: Text(s.t('profile.changePassword')),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(endChevron(context), color: Brand.muted),
                 onTap: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
@@ -95,7 +95,7 @@ class ProfileScreen extends ConsumerWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(server, textDirection: TextDirection.ltr),
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(endChevron(context), color: Brand.muted),
                 onTap: () => showServerSheet(context),
               ),
             ]),

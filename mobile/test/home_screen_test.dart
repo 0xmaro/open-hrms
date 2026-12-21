@@ -61,4 +61,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('أهلًا سارة علي'), findsOneWidget);
   });
+
+  testWidgets('home screen holds at 360x640 with 1.3x text scale', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final lang in ['ar', 'en']) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+          child: harness(const HomeScreen(), locale: lang, overrides: overrides()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

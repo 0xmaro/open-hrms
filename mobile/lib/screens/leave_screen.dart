@@ -52,33 +52,57 @@ class LeaveScreen extends ConsumerWidget {
             value: balances,
             onRetry: () => ref.invalidate(balancesProvider),
             isEmpty: (l) => l.isEmpty,
-            builder: (list) => SizedBox(
-              height: 118,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) {
-                  final b = list[i];
-                  return SizedBox(
-                    width: 160,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(f.label(b['leaveType']),
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Brand.muted)),
-                          const SizedBox(height: 6),
-                          Text('${f.number(b['remaining'])} / ${f.number(b['entitled'])}',
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Brand.teal)),
-                          const Spacer(),
-                          Text(s.t('leave.usedPending', {'used': f.number(b['used']), 'pending': f.number(b['pending'])}),
-                              style: const TextStyle(fontSize: 11.5, color: Brand.muted)),
-                        ]),
-                      ),
-                    ),
-                  );
-                },
+            builder: (list) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < list.length; i++) ...[
+                    Builder(builder: (_) {
+                      final b = list[i];
+                      final entitled = asNum(b['entitled']).toDouble();
+                      final remaining = asNum(b['remaining']).toDouble();
+                      final ratio = entitled > 0 ? (remaining / entitled).clamp(0.0, 1.0) : 0.0;
+                      return SizedBox(
+                        width: 172,
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(f.label(b['leaveType']),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Brand.muted, fontSize: 13)),
+                                const SizedBox(height: 6),
+                                Text('${f.number(b['remaining'])} / ${f.number(b['entitled'])}',
+                                    style: const TextStyle(
+                                        fontSize: 20, fontWeight: FontWeight.w700, color: Brand.teal)),
+                                const SizedBox(height: 8),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: ratio,
+                                    minHeight: 6,
+                                    backgroundColor: Brand.tealTint,
+                                    color: Brand.tealMid,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                    s.t('leave.usedPending',
+                                        {'used': f.number(b['used']), 'pending': f.number(b['pending'])}),
+                                    style: const TextStyle(fontSize: 11.5, color: Brand.muted)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                    if (i < list.length - 1) const SizedBox(width: 10),
+                  ],
+                ],
               ),
             ),
           ),

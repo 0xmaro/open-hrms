@@ -70,40 +70,45 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               const PunchCard(),
               const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.45,
-                children: [
-                  StatTile(
+              Row(children: [
+                Expanded(
+                  child: StatTile(
                     icon: Icons.beach_access_outlined,
                     label: s.t('dash.annualLeft'),
                     value: annual.isEmpty ? '—' : f.days(annual['remaining']),
                     onTap: () => context.go('/leave'),
                   ),
-                  StatTile(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: StatTile(
                     icon: Icons.receipt_long_outlined,
                     label: s.t('dash.lastPayslip'),
                     value: slip == null ? s.t('dash.noPayslip') : f.money(slip['net']),
                     onTap: slip == null ? null : () => context.push('/payslips/${slip['id']}'),
                   ),
-                  StatTile(
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: StatTile(
                     icon: Icons.notifications_none,
                     label: s.t('dash.unread'),
                     value: '$unread',
                     onTap: () => context.push('/notifications'),
                   ),
-                  StatTile(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: StatTile(
                     icon: Icons.hourglass_empty,
                     label: s.t('dash.pendingRequests'),
                     value: f.number(d['pendingRequests']),
                     onTap: () => context.go('/leave'),
                   ),
-                ],
-              ),
+                ),
+              ]),
               if (slip != null && run.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -134,9 +139,14 @@ class _LinkTile extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8),
         child: Card(
           child: ListTile(
-            leading: Icon(icon, color: Brand.teal),
-            title: Text(text),
-            trailing: const Icon(Icons.chevron_right),
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: Brand.tealTint, borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: Brand.teal, size: 20),
+            ),
+            title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: Icon(endChevron(context), color: Brand.muted),
             onTap: () => context.push(to),
           ),
         ),
@@ -178,8 +188,16 @@ class _PunchCardState extends ConsumerState<PunchCard> {
     final s = S.of(context);
     final f = Fmt(s);
     final today = ref.watch(todayProvider);
-    return Card(
-      color: Brand.teal,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Brand.tealDark, Brand.teal],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: Color(0x28073B38), blurRadius: 16, offset: Offset(0, 6))],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: DefaultTextStyle(
@@ -201,12 +219,19 @@ class _PunchCardState extends ConsumerState<PunchCard> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(children: [
-                    const Icon(Icons.schedule, color: Brand.accent),
+                    const Icon(Icons.schedule, color: Brand.accent, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                         child: Text(s.t('att.today'),
                             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white))),
-                    Text(shift, style: const TextStyle(color: Colors.white70)),
+                    if (shift.isNotEmpty)
+                      Flexible(
+                        child: Text(
+                          shift,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                        ),
+                      ),
                   ]),
                   const SizedBox(height: 14),
                   Text(
@@ -216,18 +241,29 @@ class _PunchCardState extends ConsumerState<PunchCard> {
                             ? s.t('att.done', {'hours': f.hours(asNum(rec!['workedMinutes']).toInt())})
                             : s.t('att.checkedInAt', {'time': f.time(rec!['checkIn'])}),
                     key: const Key('punchStatus'),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                   if (checkedIn) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      [
-                        '${s.t('att.checkIn')}: ${f.time(rec!['checkIn'])}',
-                        if (checkedOut) '${s.t('att.checkOut')}: ${f.time(rec['checkOut'])}',
-                        if (asNum(rec['lateMinutes']) > 0) s.t('att.lateMin', {'count': rec['lateMinutes']}),
-                      ].join(' · '),
-                      style: const TextStyle(color: Colors.white70),
-                    ),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: _PunchPill(label: s.t('att.checkIn'), value: f.time(rec!['checkIn'])),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _PunchPill(
+                          label: s.t('att.checkOut'),
+                          value: checkedOut ? f.time(rec['checkOut']) : '—',
+                        ),
+                      ),
+                    ]),
+                    if (asNum(rec['lateMinutes']) > 0) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        s.t('att.lateMin', {'count': rec['lateMinutes']}),
+                        style: const TextStyle(color: Brand.accent, fontWeight: FontWeight.w600, fontSize: 12.5),
+                      ),
+                    ],
                   ],
                   if (!checkedOut) ...[
                     const SizedBox(height: 16),
@@ -236,13 +272,17 @@ class _PunchCardState extends ConsumerState<PunchCard> {
                       // Keep the busy state visible on the teal card (the default disabled colours vanish there).
                       style: FilledButton.styleFrom(
                         backgroundColor: Brand.accent,
-                        foregroundColor: Brand.ink,
-                        disabledBackgroundColor: Brand.accent.withValues(alpha: 0.6),
-                        disabledForegroundColor: Brand.ink,
+                        foregroundColor: Brand.tealDark,
+                        disabledBackgroundColor: Brand.accent.withValues(alpha: 0.65),
+                        disabledForegroundColor: Brand.tealDark,
                       ),
                       onPressed: _busy ? null : () => _punch(!checkedIn),
                       icon: _busy
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Brand.tealDark),
+                            )
                           : Icon(checkedIn ? Icons.logout : Icons.login),
                       label: Text(checkedIn ? s.t('att.checkOut') : s.t('att.checkIn')),
                     ),
@@ -255,4 +295,25 @@ class _PunchCardState extends ConsumerState<PunchCard> {
       ),
     );
   }
+}
+
+class _PunchPill extends StatelessWidget {
+  const _PunchPill({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+            Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      );
 }

@@ -124,7 +124,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                         Expanded(
                           child: FilledButton(
                             key: Key('approve-${r['id']}'),
-                            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                             onPressed: _busy.contains(r['id']) ? null : () => _decide(r['id'] as String, true),
                             child: Text(s.t('leave.approve')),
                           ),
@@ -171,19 +171,17 @@ class TeamTodayScreen extends ConsumerWidget {
             children: [
               Text(f.date(team['date']), style: const TextStyle(color: Brand.muted)),
               const SizedBox(height: 8),
-              GridView.count(
-                crossAxisCount: 4,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.95,
-                children: [
-                  StatTile(label: s.t('team.present'), value: f.number(team['present'])),
-                  StatTile(label: s.t('team.late'), value: f.number(team['late'])),
-                  StatTile(label: s.t('team.notIn'), value: f.number(team['notIn'])),
-                  StatTile(label: s.t('team.onLeave'), value: f.number(team['onLeave'])),
-                ],
-              ),
+              Row(children: [
+                Expanded(child: StatTile(label: s.t('team.present'), value: f.number(team['present']))),
+                const SizedBox(width: 10),
+                Expanded(child: StatTile(label: s.t('team.late'), value: f.number(team['late']))),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: StatTile(label: s.t('team.notIn'), value: f.number(team['notIn']))),
+                const SizedBox(width: 10),
+                Expanded(child: StatTile(label: s.t('team.onLeave'), value: f.number(team['onLeave']))),
+              ]),
               const SizedBox(height: 8),
               if (rows.isEmpty) EmptyView(text: s.t('team.empty'), icon: Icons.groups_outlined),
               for (final r in rows)

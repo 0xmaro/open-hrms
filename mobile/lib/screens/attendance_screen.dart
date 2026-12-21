@@ -38,22 +38,22 @@ class AttendanceScreen extends ConsumerWidget {
             children: [
               const PunchCard(),
               SectionTitle('${s.t('att.thisMonth')} · ${f.date(d['from'])} – ${f.date(d['to'])}'),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.2,
-                children: [
-                  StatTile(label: s.t('att.presentDays'), value: f.number(sum['presentDays'])),
-                  StatTile(label: s.t('att.lateDays'), value: f.number(sum['lateDays'])),
-                  StatTile(label: s.t('att.absentDays'), value: f.number(sum['absentDays'])),
-                  StatTile(label: s.t('att.leaveDays'), value: f.number(sum['leaveDays'])),
-                  StatTile(label: s.t('att.hours'), value: f.hours(asNum(sum['workedMinutes']).toInt())),
-                  StatTile(label: s.t('status.INCOMPLETE'), value: f.number(sum['incompleteDays'])),
-                ],
-              ),
+              Row(children: [
+                Expanded(child: StatTile(label: s.t('att.presentDays'), value: f.number(sum['presentDays']))),
+                const SizedBox(width: 10),
+                Expanded(child: StatTile(label: s.t('att.lateDays'), value: f.number(sum['lateDays']))),
+                const SizedBox(width: 10),
+                Expanded(child: StatTile(label: s.t('att.absentDays'), value: f.number(sum['absentDays']))),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: StatTile(label: s.t('att.leaveDays'), value: f.number(sum['leaveDays']))),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: StatTile(label: s.t('att.hours'), value: f.hours(asNum(sum['workedMinutes']).toInt()))),
+                const SizedBox(width: 10),
+                Expanded(child: StatTile(label: s.t('status.INCOMPLETE'), value: f.number(sum['incompleteDays']))),
+              ]),
               SectionTitle(s.t('att.records')),
               if (records.isEmpty) EmptyView(text: s.t('common.empty'), icon: Icons.event_busy_outlined),
               for (final r in records)

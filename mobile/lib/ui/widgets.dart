@@ -27,6 +27,10 @@ void toast(BuildContext context, String text, {bool error = false}) {
     ..showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? Brand.danger : null));
 }
 
+/// Directional chevron that points toward the inline end side in both LTR and RTL.
+IconData endChevron(BuildContext context) =>
+    Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded;
+
 /// Loading / error-with-retry / data for an [AsyncValue]. [isEmpty] shows the empty state.
 ///
 /// When [onRefresh] is given (screens where this is the whole body), the empty and error
@@ -87,12 +91,61 @@ class RefreshableCenter extends StatelessWidget {
   );
 }
 
-class LoadingView extends StatelessWidget {
-  const LoadingView({super.key});
+/// Calm pulsing skeleton cards instead of a bare spinner.
+class LoadingView extends StatefulWidget {
+  const LoadingView({super.key, this.lines = 3});
+  final int lines;
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(32),
-    child: Center(child: CircularProgressIndicator()),
+  State<LoadingView> createState() => _LoadingViewState();
+}
+
+class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final alpha = 0.45 + (_ctrl.value * 0.45);
+        final bone = Color.lerp(Brand.line, Colors.white, alpha * 0.35)!;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < widget.lines; i++) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Brand.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(height: 14, width: i.isEven ? 140 : 180, decoration: BoxDecoration(color: bone, borderRadius: BorderRadius.circular(6))),
+                    const SizedBox(height: 10),
+                    Container(height: 12, width: double.infinity, decoration: BoxDecoration(color: bone, borderRadius: BorderRadius.circular(6))),
+                  ],
+                ),
+              ),
+              if (i < widget.lines - 1) const SizedBox(height: 10),
+            ],
+          ],
+        );
+      },
+    ),
   );
 }
 
@@ -108,10 +161,15 @@ class ErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.cloud_off_rounded, size: 40, color: Brand.muted),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(color: Brand.dangerBg, shape: BoxShape.circle),
+            child: const Icon(Icons.cloud_off_rounded, size: 28, color: Brand.danger),
+          ),
           const SizedBox(height: 12),
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Brand.ink2)),
+          const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
@@ -135,12 +193,17 @@ class EmptyView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: Brand.muted),
-          const SizedBox(height: 8),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(color: Brand.tealTint, shape: BoxShape.circle),
+            child: Icon(icon, size: 26, color: Brand.teal),
+          ),
+          const SizedBox(height: 12),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Brand.muted),
+            style: const TextStyle(color: Brand.muted, fontSize: 14),
           ),
         ],
       ),
@@ -159,7 +222,7 @@ class RefreshPage extends StatelessWidget {
     onRefresh: onRefresh,
     child: ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 24),
       children: children,
     ),
   );
@@ -172,11 +235,11 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
     child: Row(
       children: [
         Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         ),
         ?trailing,
       ],
@@ -184,7 +247,7 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
-/// Coloured pill for a status code (PENDING, APPROVED, LATE…).
+/// Coloured pill with subtle dot indicator for a status code (PENDING, APPROVED, LATE…).
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
   final String status;
@@ -193,17 +256,27 @@ class StatusChip extends StatelessWidget {
     'APPROVED' || 'PRESENT' || 'PAID' => Brand.success,
     'PENDING' || 'LATE' || 'INCOMPLETE' || 'DRAFT' => Brand.warning,
     'REJECTED' || 'ABSENT' => Brand.danger,
-    'ON_LEAVE' => Brand.teal,
+    'ON_LEAVE' => Brand.info,
     _ => Brand.muted,
   };
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(color: _color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-    child: Text(
-      S.of(context).t('status.$status'),
-      style: TextStyle(color: _color, fontSize: 12, fontWeight: FontWeight.w600),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: _color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            S.of(context).t('status.$status'),
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: _color, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -223,16 +296,32 @@ class StatTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (icon != null) Icon(icon, color: Brand.teal, size: 22),
-            if (icon != null) const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Brand.ink),
+            if (icon != null)
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: Brand.tealTint, borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, color: Brand.teal, size: 19),
+              ),
+            if (icon != null) const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                value,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Brand.ink),
+              ),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: Brand.muted, fontSize: 12.5)),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Brand.muted, fontSize: 12.5),
+            ),
           ],
         ),
       ),
@@ -240,18 +329,22 @@ class StatTile extends StatelessWidget {
   );
 }
 
-Future<bool> confirm(BuildContext context, String message) async {
+Future<bool> confirm(BuildContext context, String message, {String? title, String? confirmLabel, bool danger = false}) async {
   final s = S.of(context);
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
+      title: title == null ? null : Text(title),
       content: Text(message),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('common.no'))),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(64, 42),
+            backgroundColor: danger ? Brand.danger : Brand.teal,
+          ),
           onPressed: () => Navigator.pop(c, true),
-          child: Text(s.t('common.yes')),
+          child: Text(confirmLabel ?? s.t('common.yes')),
         ),
       ],
     ),
