@@ -27,6 +27,7 @@ export const ar: Dict<typeof en> = {
     loading: 'جارٍ التحميل…', empty: 'لا توجد بيانات بعد', next: 'التالي', prev: 'السابق', total: 'الإجمالي: {{count}}', total_label: 'الإجمالي',
     from: 'من', to: 'إلى', date: 'التاريخ', days: 'يوم', period: 'الفترة', note: 'ملاحظة', print: 'طباعة', exportCsv: 'تصدير CSV',
     viewAll: 'عرض الكل', unassigned: 'غير محدد', confirmDelete: 'هل تريد حذف هذا العنصر؟',
+    menu: 'القائمة', close: 'إغلاق', skipToContent: 'تخطي إلى المحتوى', amount: 'المبلغ',
   },
   errors: {
     server: 'حدثت مشكلة في الخادم. حاول مرة أخرى.', network: 'تعذّر الاتصال بالخادم. تحقق من الاتصال.',

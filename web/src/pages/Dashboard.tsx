@@ -73,11 +73,19 @@ function HrDashboard() {
                   ))}
                 </Card>
                 <Card title={t('dash.attendanceToday')}>
-                  <div className="grid cols-2" style={{ gap: 12 }}>
-                    <MiniStat icon={<UserCheck size={16} />} label={t('status.PRESENT')} value={a.present} />
-                    <MiniStat icon={<AlarmClock size={16} />} label={t('status.LATE')} value={a.late} />
-                    <MiniStat icon={<UserX size={16} />} label={t('status.NOT_IN')} value={a.notIn} />
-                    <MiniStat icon={<Plane size={16} />} label={t('status.ON_LEAVE')} value={a.onLeave} />
+                  {a.total > 0 && (
+                    <div className="att-strip" aria-hidden="true">
+                      {a.present > 0 && <i className="ok" style={{ flex: a.present }} />}
+                      {a.late > 0 && <i className="warn" style={{ flex: a.late }} />}
+                      {a.onLeave > 0 && <i className="info" style={{ flex: a.onLeave }} />}
+                      {a.notIn > 0 && <i className="muted" style={{ flex: a.notIn }} />}
+                    </div>
+                  )}
+                  <div className="grid cols-2" style={{ gap: 10 }}>
+                    <MiniStat icon={<UserCheck size={15} />} label={t('status.PRESENT')} value={a.present} />
+                    <MiniStat icon={<AlarmClock size={15} />} label={t('status.LATE')} value={a.late} />
+                    <MiniStat icon={<UserX size={15} />} label={t('status.NOT_IN')} value={a.notIn} />
+                    <MiniStat icon={<Plane size={15} />} label={t('status.ON_LEAVE')} value={a.onLeave} />
                   </div>
                   {d.lateToday.length > 0 && (
                     <div style={{ marginTop: 16 }} className="stack">
@@ -95,26 +103,30 @@ function HrDashboard() {
               <div className="grid cols-2">
                 <Card title={t('dash.upcomingLeave')} pad={false}>
                   {d.upcomingLeave.length === 0 ? <Empty /> : (
-                    <table><tbody>
-                      {d.upcomingLeave.map((l) => (
-                        <tr key={l.id}>
-                          <td><Person p={l.employee} sub={f.label(l.leaveType)} /></td>
-                          <td className="end num">{f.date(l.startDate)} → {f.date(l.endDate)}</td>
-                        </tr>
-                      ))}
-                    </tbody></table>
+                    <div className="table-wrap">
+                      <table><tbody>
+                        {d.upcomingLeave.map((l) => (
+                          <tr key={l.id}>
+                            <td><Person p={l.employee} sub={f.label(l.leaveType)} /></td>
+                            <td className="end num small">{f.date(l.startDate)} → {f.date(l.endDate)}</td>
+                          </tr>
+                        ))}
+                      </tbody></table>
+                    </div>
                   )}
                 </Card>
                 <Card title={t('dash.newHires')} pad={false}>
                   {d.newHires.length === 0 ? <Empty /> : (
-                    <table><tbody>
-                      {d.newHires.map((e) => (
-                        <tr key={e.id}>
-                          <td><Link to={`/employees/${e.id}`}><Person p={e} sub={f.label(e.position)} /></Link></td>
-                          <td className="end"><StatusBadge status={e.status} /></td>
-                        </tr>
-                      ))}
-                    </tbody></table>
+                    <div className="table-wrap">
+                      <table><tbody>
+                        {d.newHires.map((e) => (
+                          <tr key={e.id}>
+                            <td><Link to={`/employees/${e.id}`}><Person p={e} sub={f.label(e.position)} /></Link></td>
+                            <td className="end"><StatusBadge status={e.status} /></td>
+                          </tr>
+                        ))}
+                      </tbody></table>
+                    </div>
                   )}
                 </Card>
               </div>
@@ -128,9 +140,9 @@ function HrDashboard() {
 
 function MiniStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
-    <div style={{ background: 'var(--bg)', borderRadius: 10, padding: 12 }}>
+    <div className="mini-stat">
       <div className="stat-label">{icon}{label}</div>
-      <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{value}</div>
+      <div className="num mini-val">{value}</div>
     </div>
   );
 }
@@ -159,28 +171,32 @@ function ManagerDashboard() {
               <div className="grid cols-2">
                 <Card title={t('dash.teamToday')} pad={false}>
                   {d.team.rows.length === 0 ? <Empty /> : (
-                    <table><tbody>
-                      {d.team.rows.map((r) => (
-                        <tr key={r.employee.id}>
-                          <td><Person p={r.employee} sub={f.label(r.employee.position)} /></td>
-                          <td className="num">{f.time(r.checkIn)}</td>
-                          <td className="end"><StatusBadge status={r.state} /></td>
-                        </tr>
-                      ))}
-                    </tbody></table>
+                    <div className="table-wrap">
+                      <table><tbody>
+                        {d.team.rows.map((r) => (
+                          <tr key={r.employee.id}>
+                            <td><Person p={r.employee} sub={f.label(r.employee.position)} /></td>
+                            <td className="num">{f.time(r.checkIn)}</td>
+                            <td className="end"><StatusBadge status={r.state} /></td>
+                          </tr>
+                        ))}
+                      </tbody></table>
+                    </div>
                   )}
                 </Card>
                 <Card title={t('nav.approvals')} pad={false} actions={<Link to="/approvals">{t('common.viewAll')}</Link>}>
                   {d.pendingApprovals.length === 0 ? <Empty text={t('leave.noPending')} /> : (
-                    <table><tbody>
-                      {d.pendingApprovals.map((l) => (
-                        <tr key={l.id}>
-                          <td><Person p={l.employee} sub={`${f.label(l.leaveType)} · ${Number(l.days)} ${t('common.days')}`} /></td>
-                          <td className="num small">{f.date(l.startDate)} → {f.date(l.endDate)}</td>
-                          <td className="end"><DecisionButtons id={l.id} /></td>
-                        </tr>
-                      ))}
-                    </tbody></table>
+                    <div className="table-wrap">
+                      <table><tbody>
+                        {d.pendingApprovals.map((l) => (
+                          <tr key={l.id}>
+                            <td><Person p={l.employee} sub={`${f.label(l.leaveType)} · ${Number(l.days)} ${t('common.days')}`} /></td>
+                            <td className="num small">{f.date(l.startDate)} → {f.date(l.endDate)}</td>
+                            <td className="end"><DecisionButtons id={l.id} /></td>
+                          </tr>
+                        ))}
+                      </tbody></table>
+                    </div>
                   )}
                 </Card>
               </div>
@@ -227,10 +243,10 @@ export function BalanceGrid({ balances }: { balances: LeaveBalance[] }) {
   return (
     <div className="grid cols-3">
       {balances.map((b) => (
-        <div key={b.leaveType.id} style={{ background: 'var(--bg)', borderRadius: 10, padding: 14 }}>
+        <div key={b.leaveType.id} className="balance-tile">
           <div className="spread"><h3>{f.label(b.leaveType)}</h3><span className="num muted small">{b.remaining}/{b.entitled}</span></div>
-          <div className="meter"><i style={{ width: `${b.entitled ? (b.remaining / b.entitled) * 100 : 0}%` }} /></div>
-          <div className="muted small" style={{ marginTop: 6 }}>{t('leave.usedPending', { used: b.used, pending: b.pending })}</div>
+          <div className="meter"><i style={{ width: `${b.entitled ? Math.min(100, (b.remaining / b.entitled) * 100) : 0}%` }} /></div>
+          <div className="muted small" style={{ marginTop: 8 }}>{t('leave.usedPending', { used: b.used, pending: b.pending })}</div>
         </div>
       ))}
     </div>

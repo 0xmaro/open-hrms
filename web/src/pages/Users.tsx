@@ -27,8 +27,8 @@ export function UsersPage() {
       <PageHead title={t('nav.users')} subtitle={t('users.subtitle')} />
       <Card pad={false}>
         <div className="toolbar">
-          <input className="input" placeholder={t('users.searchEmail')} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} dir="ltr" />
-          <select className="select" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
+          <input className="input" type="search" aria-label={t('users.searchEmail')} placeholder={t('users.searchEmail')} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} dir="ltr" />
+          <select className="select" aria-label={t('users.role')} value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
             <option value="">{t('users.allRoles')}</option>
             {ROLES.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
           </select>

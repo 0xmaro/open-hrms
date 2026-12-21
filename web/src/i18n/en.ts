@@ -23,6 +23,7 @@ export const en = {
     loading: 'Loading…', empty: 'Nothing here yet', next: 'Next', prev: 'Previous', total: '{{count}} total', total_label: 'Total',
     from: 'From', to: 'To', date: 'Date', days: 'days', period: 'Period', note: 'Note', print: 'Print', exportCsv: 'Export CSV',
     viewAll: 'View all', unassigned: 'Unassigned', confirmDelete: 'Delete this item?',
+    menu: 'Menu', close: 'Close', skipToContent: 'Skip to content', amount: 'Amount',
   },
   errors: {
     server: 'The server had a problem. Please try again.', network: 'Cannot reach the server. Check your connection.',

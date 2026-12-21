@@ -38,15 +38,15 @@ export function EmployeesPage() {
       />
       <Card pad={false}>
         <div className="toolbar">
-          <div className="row" style={{ flex: 1, minWidth: 220 }}>
-            <Search size={16} className="muted" />
-            <input className="input" placeholder={t('emp.search')} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+          <div className="search-box">
+            <Search size={16} aria-hidden="true" />
+            <input className="input" type="search" aria-label={t('emp.search')} placeholder={t('emp.search')} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
           </div>
-          <select className="select" value={departmentId} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
+          <select className="select" aria-label={t('emp.department')} value={departmentId} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
             <option value="">{t('emp.allDepartments')}</option>
             {depts.data?.map((d) => <option key={d.id} value={d.id}>{f.label(d)}</option>)}
           </select>
-          <select className="select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+          <select className="select" aria-label={t('emp.status')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
             <option value="">{t('emp.allStatuses')}</option>
             {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
           </select>
@@ -64,7 +64,13 @@ export function EmployeesPage() {
                   </thead>
                   <tbody>
                     {d.items.map((e) => (
-                      <tr key={e.id} className="click" onClick={() => nav(`/employees/${e.id}`)}>
+                      <tr
+                        key={e.id}
+                        className="click"
+                        tabIndex={0}
+                        onClick={() => nav(`/employees/${e.id}`)}
+                        onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); nav(`/employees/${e.id}`); } }}
+                      >
                         <td><Person p={e} sub={f.label(e.position)} /></td>
                         <td className="num">{e.employeeNo}</td>
                         <td>{f.label(e.department)}</td>

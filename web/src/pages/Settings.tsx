@@ -21,45 +21,49 @@ export function SettingsPage() {
       <PageHead title={t('nav.settings')} />
       <div className="stack">
         {can('leave.configure') && (
-          <Card title={t('settings.leaveTypes')} pad={false} actions={<button className="btn sm primary" onClick={() => setLt({})}><Plus size={14} />{t('common.add')}</button>}>
+          <Card title={t('settings.leaveTypes')} pad={false} actions={<button className="btn sm" onClick={() => setLt({})}><Plus size={14} />{t('common.add')}</button>}>
             <Async q={types}>
               {(d) => (
-                <table>
-                  <thead><tr><th>{t('org.code')}</th><th>{t('org.name')}</th><th className="end">{t('settings.annualDays')}</th><th>{t('settings.paid')}</th><th>{t('emp.status')}</th><th /></tr></thead>
-                  <tbody>
-                    {d.map((x) => (
-                      <tr key={x.id}>
-                        <td className="num">{x.code}</td><td>{f.label(x)}</td><td className="end num">{x.annualDays}</td>
-                        <td>{x.isPaid ? t('common.yes') : t('common.no')}</td>
-                        <td>{x.isActive ? <span className="badge ok">{t('users.active')}</span> : <span className="badge">{t('users.inactive')}</span>}</td>
-                        <td className="end"><button className="btn ghost icon-btn" aria-label={t('common.edit')} onClick={() => setLt(x)}><Pencil size={15} /></button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>{t('org.code')}</th><th>{t('org.name')}</th><th className="end">{t('settings.annualDays')}</th><th>{t('settings.paid')}</th><th>{t('emp.status')}</th><th /></tr></thead>
+                    <tbody>
+                      {d.map((x) => (
+                        <tr key={x.id}>
+                          <td className="num">{x.code}</td><td>{f.label(x)}</td><td className="end num">{x.annualDays}</td>
+                          <td>{x.isPaid ? t('common.yes') : t('common.no')}</td>
+                          <td>{x.isActive ? <span className="badge ok">{t('users.active')}</span> : <span className="badge">{t('users.inactive')}</span>}</td>
+                          <td className="end"><button className="btn ghost icon-btn sm" aria-label={t('common.edit')} onClick={() => setLt(x)}><Pencil size={15} /></button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Async>
           </Card>
         )}
         {can('attendance.configure') && (
-          <Card title={t('settings.schedules')} pad={false} actions={<button className="btn sm primary" onClick={() => setSc({})}><Plus size={14} />{t('common.add')}</button>}>
+          <Card title={t('settings.schedules')} pad={false} actions={<button className="btn sm" onClick={() => setSc({})}><Plus size={14} />{t('common.add')}</button>}>
             <Async q={schedules}>
               {(d) => (
-                <table>
-                  <thead><tr><th>{t('org.name')}</th><th>{t('settings.hours')}</th><th>{t('settings.workDays')}</th><th className="end">{t('settings.grace')}</th><th className="end">{t('nav.employees')}</th><th /></tr></thead>
-                  <tbody>
-                    {d.map((x) => (
-                      <tr key={x.id}>
-                        <td>{x.name} {x.isDefault && <span className="badge brand">{t('settings.default')}</span>}</td>
-                        <td className="num">{x.startTime}–{x.endTime}</td>
-                        <td>{x.workDays.map((w) => t(`days.${w}`)).join('، ')}</td>
-                        <td className="end num">{x.graceMinutes}</td>
-                        <td className="end num">{x._count?.employees ?? 0}</td>
-                        <td className="end"><button className="btn ghost icon-btn" aria-label={t('common.edit')} onClick={() => setSc(x)}><Pencil size={15} /></button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>{t('org.name')}</th><th>{t('settings.hours')}</th><th>{t('settings.workDays')}</th><th className="end">{t('settings.grace')}</th><th className="end">{t('nav.employees')}</th><th /></tr></thead>
+                    <tbody>
+                      {d.map((x) => (
+                        <tr key={x.id}>
+                          <td><span dir="ltr">{x.name}</span> {x.isDefault && <span className="badge brand">{t('settings.default')}</span>}</td>
+                          <td className="num"><span dir="ltr">{x.startTime}–{x.endTime}</span></td>
+                          <td>{x.workDays.map((w) => t(`days.${w}`)).join(f.ar ? '، ' : ', ')}</td>
+                          <td className="end num">{x.graceMinutes}</td>
+                          <td className="end num">{x._count?.employees ?? 0}</td>
+                          <td className="end"><button className="btn ghost icon-btn sm" aria-label={t('common.edit')} onClick={() => setSc(x)}><Pencil size={15} /></button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Async>
           </Card>

@@ -6,7 +6,7 @@ import { Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useFmt } from '../lib/format';
 import type { Payslip, PayrollRun, SalaryComponent, SalaryRow } from '../lib/types';
-import { Async, Card, Empty, Field, FormError, Modal, PageHead, Person, StatusBadge } from '../components/ui';
+import { Async, BrandMark, Card, Empty, Field, FormError, Modal, PageHead, Person, StatusBadge } from '../components/ui';
 
 export function PayrollPage() {
   const { t } = useTranslation();
@@ -29,19 +29,27 @@ export function PayrollPage() {
         {tab === 'runs' ? (
           <Async q={runs} empty={(d) => d.length === 0}>
             {(d) => (
-              <table>
-                <thead><tr><th>{t('payroll.period')}</th><th className="end">{t('payroll.employees')}</th><th className="end">{t('payroll.totalNet')}</th><th>{t('emp.status')}</th></tr></thead>
-                <tbody>
-                  {d.map((r) => (
-                    <tr key={r.id} className="click" onClick={() => nav(`/payroll/runs/${r.id}`)}>
-                      <td>{f.month(r.periodYear, r.periodMonth)}</td>
-                      <td className="end num">{r._count?.payslips ?? 0}</td>
-                      <td className="end num">{f.money(r.totalNet)}</td>
-                      <td><StatusBadge status={r.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>{t('payroll.period')}</th><th className="end">{t('payroll.employees')}</th><th className="end">{t('payroll.totalNet')}</th><th>{t('emp.status')}</th></tr></thead>
+                  <tbody>
+                    {d.map((r) => (
+                      <tr
+                        key={r.id}
+                        className="click"
+                        tabIndex={0}
+                        onClick={() => nav(`/payroll/runs/${r.id}`)}
+                        onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); nav(`/payroll/runs/${r.id}`); } }}
+                      >
+                        <td>{f.month(r.periodYear, r.periodMonth)}</td>
+                        <td className="end num">{r._count?.payslips ?? 0}</td>
+                        <td className="end num">{f.money(r.totalNet)}</td>
+                        <td><StatusBadge status={r.status} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Async>
         ) : (
@@ -138,15 +146,15 @@ export function SalaryEditor({ row, onClose }: { row: SalaryRow; onClose: () => 
         <h3>{t('payroll.components')}</h3>
         {comps.length === 0 && <div className="muted small">{t('common.empty')}</div>}
         {comps.map((c, i) => (
-          <div key={i} className="row wrap" style={{ alignItems: 'flex-end' }}>
-            <select className="select" style={{ width: 130 }} value={c.type} onChange={(e) => upd(i, 'type', e.target.value)}>
+          <div key={i} className="salary-line-grid">
+            <select className="select" aria-label={t('payroll.allowance')} value={c.type} onChange={(e) => upd(i, 'type', e.target.value)}>
               <option value="ALLOWANCE">{t('payroll.allowance')}</option><option value="DEDUCTION">{t('payroll.deduction')}</option>
             </select>
-            <input className="input" style={{ width: 110 }} placeholder={t('payroll.code')} value={c.code} onChange={(e) => upd(i, 'code', e.target.value)} dir="ltr" />
-            <input className="input" style={{ flex: 1, minWidth: 120 }} placeholder={t('payroll.nameEn')} value={c.nameEn} onChange={(e) => upd(i, 'nameEn', e.target.value)} dir="ltr" />
-            <input className="input" style={{ flex: 1, minWidth: 120 }} placeholder={t('payroll.nameAr')} value={c.nameAr} onChange={(e) => upd(i, 'nameAr', e.target.value)} dir="rtl" />
-            <input className="input" style={{ width: 120 }} type="number" min={0} step="0.01" value={c.amount} onChange={(e) => upd(i, 'amount', e.target.value)} />
-            <button className="btn ghost icon-btn" aria-label={t('common.delete')} onClick={() => setComps(comps.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
+            <input className="input" aria-label={t('payroll.code')} placeholder={t('payroll.code')} value={c.code} onChange={(e) => upd(i, 'code', e.target.value)} dir="ltr" />
+            <input className="input" aria-label={t('payroll.nameEn')} placeholder={t('payroll.nameEn')} value={c.nameEn} onChange={(e) => upd(i, 'nameEn', e.target.value)} dir="ltr" />
+            <input className="input" aria-label={t('payroll.nameAr')} placeholder={t('payroll.nameAr')} value={c.nameAr} onChange={(e) => upd(i, 'nameAr', e.target.value)} dir="rtl" />
+            <input className="input" aria-label={t('common.amount')} type="number" min={0} step="0.01" value={c.amount} onChange={(e) => upd(i, 'amount', e.target.value)} />
+            <button className="btn ghost icon-btn sm" aria-label={t('common.delete')} onClick={() => setComps(comps.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
           </div>
         ))}
         <div><button className="btn sm" onClick={() => setComps([...comps, { type: 'ALLOWANCE', code: '', nameEn: '', nameAr: '', amount: '' }])}><Plus size={14} />{t('payroll.addComponent')}</button></div>
@@ -228,19 +236,27 @@ export function MyPayslipsPage() {
       <Card pad={false}>
         <Async q={q} empty={(d) => d.length === 0}>
           {(d) => (
-            <table>
-              <thead><tr><th>{t('payroll.period')}</th><th className="end">{t('payroll.gross')}</th><th className="end">{t('payroll.deductions')}</th><th className="end">{t('payroll.net')}</th></tr></thead>
-              <tbody>
-                {d.map((p) => (
-                  <tr key={p.id} className="click" onClick={() => nav(`/payslips/${p.id}`)}>
-                    <td>{p.run ? f.month(p.run.periodYear, p.run.periodMonth) : '—'}</td>
-                    <td className="end num">{f.money(Number(p.basic) + Number(p.totalAllowances))}</td>
-                    <td className="end num">{f.money(p.totalDeductions)}</td>
-                    <td className="end num" style={{ fontWeight: 600 }}>{f.money(p.net)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>{t('payroll.period')}</th><th className="end">{t('payroll.gross')}</th><th className="end">{t('payroll.deductions')}</th><th className="end">{t('payroll.net')}</th></tr></thead>
+                <tbody>
+                  {d.map((p) => (
+                    <tr
+                      key={p.id}
+                      className="click"
+                      tabIndex={0}
+                      onClick={() => nav(`/payslips/${p.id}`)}
+                      onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); nav(`/payslips/${p.id}`); } }}
+                    >
+                      <td>{p.run ? f.month(p.run.periodYear, p.run.periodMonth) : '—'}</td>
+                      <td className="end num">{f.money(Number(p.basic) + Number(p.totalAllowances))}</td>
+                      <td className="end num">{f.money(p.totalDeductions)}</td>
+                      <td className="end num" style={{ fontWeight: 600 }}>{f.money(p.net)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Async>
       </Card>
@@ -265,9 +281,12 @@ export function PayslipPage() {
               subtitle={p.run ? f.month(p.run.periodYear, p.run.periodMonth) : ''}
               actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} />{t('common.print')}</button>}
             />
-            <div className="card card-pad stack" style={{ maxWidth: 760 }}>
-              <div className="spread">
-                <Person p={p.employee} sub={`${p.employee?.employeeNo} · ${f.label(p.employee?.position)}`} />
+            <div className="card card-pad stack payslip-sheet">
+              <div className="spread payslip-head" style={{ flexWrap: 'wrap' }}>
+                <div className="row" style={{ gap: 12 }}>
+                  <BrandMark />
+                  <Person p={p.employee} sub={`${p.employee?.employeeNo} · ${f.label(p.employee?.position)}`} />
+                </div>
                 <div style={{ textAlign: 'end' }}>
                   <div className="muted small">{t('payroll.net')}</div>
                   <div className="num" style={{ fontSize: 26, fontWeight: 700, color: 'var(--brand-700)' }}>{f.money(p.net)}</div>

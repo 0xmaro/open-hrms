@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Languages } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { setLanguage } from '../i18n';
-import { FormError } from '../components/ui';
+import { BrandMark, FormError } from '../components/ui';
 
 export function LoginPage() {
   const { t, i18n } = useTranslation();
@@ -30,22 +30,35 @@ export function LoginPage() {
     <div className="login">
       <div className="login-art">
         <div className="brand" style={{ padding: 0 }}>
-          <div className="brand-mark">
-            <svg width="20" height="20" viewBox="0 0 64 64"><path d="M12 48V18l20 18 20-18v30" fill="none" stroke="#F2B544" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <BrandMark size="lg" />
+          <div>
+            <div className="brand-name" style={{ fontSize: 20 }}>{t('app.name')}</div>
+            <div className="brand-sub">{t('app.tagline')}</div>
           </div>
-          <div className="brand-name">{t('app.name')}</div>
         </div>
         <div>
           <h1>{t('login.headline')}</h1>
           <p>{t('login.pitch')}</p>
         </div>
-        <div className="small" style={{ color: '#7fa7a1' }}>© {new Date().getFullYear()} {t('app.name')}</div>
+        <div className="small" style={{ color: '#9ec4be' }}>© {new Date().getFullYear()} {t('app.name')}</div>
       </div>
       <div className="login-form">
-        <form onSubmit={submit}>
+        <form className="login-card" onSubmit={submit}>
+          <div className="login-mobile-brand brand" style={{ padding: 0, color: 'var(--ink)' }}>
+            <BrandMark />
+            <div>
+              <div className="brand-name">{t('app.name')}</div>
+              <div className="brand-sub" style={{ color: 'var(--ink-3)' }}>{t('app.tagline')}</div>
+            </div>
+          </div>
           <div className="spread">
             <h1>{t('login.title')}</h1>
-            <button type="button" className="btn ghost sm" onClick={() => setLanguage(i18n.language === 'ar' ? 'en' : 'ar')}>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() => setLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
+              aria-label={i18n.language === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+            >
               <Languages size={16} /> {i18n.language === 'ar' ? 'EN' : 'ع'}
             </button>
           </div>
@@ -53,11 +66,11 @@ export function LoginPage() {
           <FormError error={error} />
           <label className="field">
             <span>{t('login.email')}</span>
-            <input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+            <input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" placeholder="name@company.com" />
           </label>
           <label className="field">
             <span>{t('login.password')}</span>
-            <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
+            <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" placeholder="••••••••" />
           </label>
           <button className="btn primary lg" disabled={busy}>{busy ? t('common.loading') : t('login.submit')}</button>
         </form>

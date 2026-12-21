@@ -31,14 +31,26 @@ export function EmployeeDetailPage() {
     <Async q={q}>
       {(e) => (
         <>
-          <PageHead
-            title={f.name(e)}
-            subtitle={`${e.employeeNo} · ${f.label(e.position)} · ${f.label(e.department)}`}
-            actions={can('employees.write') && <>
-              <button className="btn" onClick={() => setStatusOpen(true)}>{t('emp.changeStatus')}</button>
-              <button className="btn primary" onClick={() => setEditing(true)}><Pencil size={16} />{t('common.edit')}</button>
-            </>}
-          />
+          <div className="page-head">
+            <div className="emp-hero">
+              <div className="avatar lg" aria-hidden="true">
+                {f.name(e).split(' ').filter(Boolean).slice(0, 2).map((s) => s[0]).join('')}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="row wrap" style={{ gap: 10 }}>
+                  <h1>{f.name(e)}</h1>
+                  <StatusBadge status={e.status} />
+                </div>
+                <p>{e.employeeNo} · {f.label(e.position)} · {f.label(e.department)}</p>
+              </div>
+            </div>
+            {can('employees.write') && (
+              <div className="row wrap">
+                <button className="btn" onClick={() => setStatusOpen(true)}>{t('emp.changeStatus')}</button>
+                <button className="btn primary" onClick={() => setEditing(true)}><Pencil size={16} />{t('common.edit')}</button>
+              </div>
+            )}
+          </div>
           <Card pad={false}>
             <div className="tabs">
               {(['profile', 'team', 'leave', ...(canSalary ? ['salary'] : [])] as const).map((k) => (

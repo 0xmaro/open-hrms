@@ -42,46 +42,46 @@ export function PunchCard() {
   const rec = today.data?.record;
   const sched = today.data?.schedule;
   return (
-    <Card>
+    <section className="punch-card">
       <div className="punch">
         <div>
-          <div className="muted">{t('att.today')}</div>
+          <div className="muted small">{t('att.today')}</div>
           <div className="clock num">{f.time(now.toISOString())}</div>
-          <div className="muted small">
+          <div className="muted small" style={{ marginTop: 4 }}>
             {sched ? t('att.shift', { start: sched.startTime, end: sched.endTime }) : ''}
             {today.data && !today.data.isWorkDay && <> · {t('att.dayOff')}</>}
           </div>
         </div>
-        <div className="row wrap">
-          <div style={{ minWidth: 110 }}>
+        <div className="row wrap" style={{ gap: 10 }}>
+          <div className="punch-stat">
             <div className="muted small">{t('att.checkIn')}</div>
-            <div className="num" style={{ fontWeight: 600 }}>{f.time(rec?.checkIn)}</div>
+            <div className="num" style={{ fontWeight: 700 }}>{f.time(rec?.checkIn)}</div>
           </div>
-          <div style={{ minWidth: 110 }}>
+          <div className="punch-stat">
             <div className="muted small">{t('att.checkOut')}</div>
-            <div className="num" style={{ fontWeight: 600 }}>{f.time(rec?.checkOut)}</div>
+            <div className="num" style={{ fontWeight: 700 }}>{f.time(rec?.checkOut)}</div>
           </div>
           {rec && <StatusBadge status={rec.status} />}
           {!rec?.checkIn ? (
-            <button className="btn primary lg" disabled={punch.isPending || today.isLoading} onClick={() => punch.mutate('check-in')}><LogIn size={18} />{t('att.checkIn')}</button>
+            <button className="btn punch-btn lg" disabled={punch.isPending || today.isLoading} onClick={() => punch.mutate('check-in')}><LogIn size={18} />{t('att.checkIn')}</button>
           ) : !rec.checkOut ? (
-            <button className="btn primary lg" disabled={punch.isPending} onClick={() => punch.mutate('check-out')}><LogOut size={18} />{t('att.checkOut')}</button>
+            <button className="btn punch-btn lg" disabled={punch.isPending} onClick={() => punch.mutate('check-out')}><LogOut size={18} />{t('att.checkOut')}</button>
           ) : (
             <span className="badge brand">{t('att.done', { hours: f.hours(rec.workedMinutes) })}</span>
           )}
         </div>
       </div>
       {punch.error ? <div style={{ marginTop: 12 }}><FormError error={punch.error} /></div> : null}
-    </Card>
+    </section>
   );
 }
 
 function RangePicker({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="row wrap">
-      <label className="row small muted">{t('common.from')}<input className="input" type="date" value={from} max={to} onChange={(e) => onChange(e.target.value, to)} /></label>
-      <label className="row small muted">{t('common.to')}<input className="input" type="date" value={to} min={from} onChange={(e) => onChange(from, e.target.value)} /></label>
+    <div className="range-picker">
+      <label>{t('common.from')}<input className="input" type="date" value={from} max={to} onChange={(e) => onChange(e.target.value, to)} /></label>
+      <label>{t('common.to')}<input className="input" type="date" value={to} min={from} onChange={(e) => onChange(from, e.target.value)} /></label>
     </div>
   );
 }

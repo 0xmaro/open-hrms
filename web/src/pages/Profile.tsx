@@ -29,6 +29,15 @@ export function ProfilePage() {
       <PageHead title={t('profile.title')} />
       <div className="grid cols-2">
         <Card title={t('profile.account')}>
+          <div className="emp-hero" style={{ marginBottom: 18 }}>
+            <div className="avatar lg" aria-hidden="true">
+              {(me?.employee ? f.name(me.employee) : (me?.email ?? 'م')).split(' ').filter(Boolean).slice(0, 2).map((s) => s[0]).join('').toUpperCase()}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>{me?.employee ? f.name(me.employee) : me?.email}</div>
+              <div className="muted small">{t(`role.${me?.role}`)}</div>
+            </div>
+          </div>
           <dl className="dl">
             <dt>{t('login.email')}</dt><dd dir="ltr" style={{ textAlign: 'start' }}>{me?.email}</dd>
             <dt>{t('users.role')}</dt><dd>{t(`role.${me?.role}`)}</dd>

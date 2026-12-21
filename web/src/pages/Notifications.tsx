@@ -27,12 +27,24 @@ export function NotificationsPage() {
           {(d) => d.items.length === 0 ? <Empty icon={<Bell size={32} />} text={t('notif.none')} /> : (
             <>
               {d.items.map((n) => (
-                <div key={n.id} className={`notif${n.readAt ? '' : ' unread'}`} onClick={() => !n.readAt && readOne.mutate(n.id)} style={{ cursor: n.readAt ? 'default' : 'pointer' }}>
-                  <Bell size={18} style={{ color: 'var(--brand-600)', flex: 'none', marginTop: 2 }} />
-                  <div style={{ flex: 1 }}>
-                    <div className="spread"><strong>{f.ar ? n.titleAr : n.titleEn}</strong><span className="muted small num">{f.date(n.createdAt)} {f.time(n.createdAt)}</span></div>
-                    <div className="muted">{f.ar ? n.bodyAr : n.bodyEn}</div>
+                <div
+                  key={n.id}
+                  className={`notif${n.readAt ? '' : ' unread'}`}
+                  role={n.readAt ? undefined : 'button'}
+                  tabIndex={n.readAt ? undefined : 0}
+                  onClick={() => !n.readAt && readOne.mutate(n.id)}
+                  onKeyDown={(ev) => { if (!n.readAt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); readOne.mutate(n.id); } }}
+                  style={{ cursor: n.readAt ? 'default' : 'pointer' }}
+                >
+                  <div className="notif-icon" aria-hidden="true"><Bell size={16} /></div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="spread" style={{ flexWrap: 'wrap', gap: 6 }}>
+                      <strong>{f.ar ? n.titleAr : n.titleEn}</strong>
+                      <span className="muted small num">{f.date(n.createdAt)} {f.time(n.createdAt)}</span>
+                    </div>
+                    <div className="muted small" style={{ marginTop: 2 }}>{f.ar ? n.bodyAr : n.bodyEn}</div>
                   </div>
+                  {!n.readAt && <span className="notif-dot" aria-hidden="true" />}
                 </div>
               ))}
               <Pager page={d.page} totalPages={d.totalPages} total={d.total} onPage={setPage} />

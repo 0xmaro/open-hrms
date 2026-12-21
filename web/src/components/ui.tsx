@@ -1,9 +1,18 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Inbox, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, X } from 'lucide-react';
 import { ApiError } from '../lib/api';
 import type { Named } from '../lib/types';
 import { useFmt } from '../lib/format';
+
+export function BrandMark({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  return (
+    <div className={`brand-mark${size === 'lg' ? ' lg' : ''}`} aria-hidden="true">
+      <span className="brand-mark-letter">م</span>
+      <span className="brand-mark-dot" />
+    </div>
+  );
+}
 
 export function PageHead({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
@@ -34,7 +43,10 @@ export function Card({ title, actions, children, pad = true }: { title?: ReactNo
 export function Stat({ label, value, foot, icon }: { label: string; value: ReactNode; foot?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="card stat">
-      <div className="stat-label">{icon}{label}</div>
+      <div className="stat-top">
+        <div className="stat-label">{label}</div>
+        {icon && <div className="stat-icon" aria-hidden="true">{icon}</div>}
+      </div>
       <div className="stat-value num">{value}</div>
       {foot && <div className="stat-foot">{foot}</div>}
     </div>
@@ -53,7 +65,7 @@ export function Empty({ text, icon }: { text?: string; icon?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className="state">
-      {icon ?? <Inbox size={32} />}
+      <div className="state-icon" aria-hidden="true">{icon ?? <Inbox size={24} />}</div>
       <div>{text ?? t('common.empty')}</div>
     </div>
   );
@@ -62,8 +74,8 @@ export function Empty({ text, icon }: { text?: string; icon?: ReactNode }) {
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="state">
-      <AlertTriangle size={32} />
+    <div className="state" role="alert">
+      <div className="state-icon err" aria-hidden="true"><AlertTriangle size={24} /></div>
       <div>{errorMessage(error, t)}</div>
       {onRetry && <button className="btn sm" onClick={onRetry}>{t('common.retry')}</button>}
     </div>
@@ -110,17 +122,25 @@ export function FormError({ error }: { error: unknown }) {
 }
 
 export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const { t } = useTranslation();
   useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', h);
+      prev?.focus?.();
+    };
   }, [onClose]);
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="btn ghost icon-btn" onClick={onClose} aria-label="close"><X size={18} /></button>
+          <button className="btn ghost icon-btn sm" onClick={onClose} aria-label={t('common.close')}><X size={18} /></button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
@@ -157,25 +177,28 @@ export function Person({ p, sub }: { p?: Named | null; sub?: ReactNode }) {
   const initials = n.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0]).join('');
   return (
     <div className="person">
-      <div className="avatar">{initials}</div>
-      <div>
-        <div style={{ fontWeight: 500 }}>{n}</div>
-        {sub && <div className="muted small">{sub}</div>}
+      <div className="avatar" aria-hidden="true">{initials}</div>
+      <div className="person-meta">
+        <div className="person-name truncate">{n}</div>
+        {sub && <div className="muted small truncate">{sub}</div>}
       </div>
     </div>
   );
 }
 
 export function Pager({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage: (p: number) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rtl = i18n.language === 'ar';
+  const PrevIcon = rtl ? ChevronRight : ChevronLeft;
+  const NextIcon = rtl ? ChevronLeft : ChevronRight;
   if (totalPages <= 1) return <div className="pager"><span>{t('common.total', { count: total })}</span></div>;
   return (
     <div className="pager">
       <span>{t('common.total', { count: total })}</span>
       <div className="row">
-        <button className="btn sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>{t('common.prev')}</button>
-        <span className="num">{page} / {totalPages}</span>
-        <button className="btn sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>{t('common.next')}</button>
+        <button className="btn sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><PrevIcon size={15} />{t('common.prev')}</button>
+        <span className="num" style={{ paddingInline: 6 }}>{page} / {totalPages}</span>
+        <button className="btn sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>{t('common.next')}<NextIcon size={15} /></button>
       </div>
     </div>
   );

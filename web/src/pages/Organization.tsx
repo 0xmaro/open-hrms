@@ -25,51 +25,55 @@ export function OrganizationPage() {
       <div className="stack">
         <FormError error={del.error} />
         <div className="grid cols-2">
-          <Card title={t('org.departments')} pad={false} actions={<button className="btn sm primary" onClick={() => setDept({})}><Plus size={14} />{t('common.add')}</button>}>
+          <Card title={t('org.departments')} pad={false} actions={<button className="btn sm" onClick={() => setDept({})}><Plus size={14} />{t('common.add')}</button>}>
             <Async q={depts} empty={(d) => d.length === 0}>
               {(d) => (
-                <table>
-                  <thead><tr><th>{t('org.code')}</th><th>{t('org.name')}</th><th>{t('org.head')}</th><th className="end">{t('nav.employees')}</th><th /></tr></thead>
-                  <tbody>
-                    {d.map((x) => (
-                      <tr key={x.id}>
-                        <td className="num">{x.code}</td>
-                        <td>{f.label(x)}</td>
-                        <td>{x.manager ? f.name(x.manager) : '—'}</td>
-                        <td className="end num">{x._count?.employees ?? 0}</td>
-                        <td className="end">
-                          <div className="row" style={{ justifyContent: 'flex-end' }}>
-                            <button className="btn ghost icon-btn" aria-label={t('common.edit')} onClick={() => setDept(x)}><Pencil size={15} /></button>
-                            <button className="btn ghost icon-btn" aria-label={t('common.delete')} onClick={() => confirm(t('common.confirmDelete')) && del.mutate({ kind: 'departments', id: x.id })}><Trash2 size={15} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>{t('org.code')}</th><th>{t('org.name')}</th><th>{t('org.head')}</th><th className="end">{t('nav.employees')}</th><th /></tr></thead>
+                    <tbody>
+                      {d.map((x) => (
+                        <tr key={x.id}>
+                          <td className="num">{x.code}</td>
+                          <td>{f.label(x)}</td>
+                          <td>{x.manager ? f.name(x.manager) : '—'}</td>
+                          <td className="end num">{x._count?.employees ?? 0}</td>
+                          <td className="end">
+                            <div className="row" style={{ justifyContent: 'flex-end' }}>
+                              <button className="btn ghost icon-btn sm" aria-label={t('common.edit')} onClick={() => setDept(x)}><Pencil size={15} /></button>
+                              <button className="btn ghost icon-btn sm" aria-label={t('common.delete')} onClick={() => confirm(t('common.confirmDelete')) && del.mutate({ kind: 'departments', id: x.id })}><Trash2 size={15} /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Async>
           </Card>
-          <Card title={t('org.positions')} pad={false} actions={<button className="btn sm primary" onClick={() => setPos({})}><Plus size={14} />{t('common.add')}</button>}>
+          <Card title={t('org.positions')} pad={false} actions={<button className="btn sm" onClick={() => setPos({})}><Plus size={14} />{t('common.add')}</button>}>
             <Async q={positions} empty={(d) => d.length === 0}>
               {(d) => (
-                <table>
-                  <thead><tr><th>{t('org.title')}</th><th>{t('emp.department')}</th><th /></tr></thead>
-                  <tbody>
-                    {d.map((x) => (
-                      <tr key={x.id}>
-                        <td>{f.label(x)}</td>
-                        <td>{f.label(x.department)}</td>
-                        <td className="end">
-                          <div className="row" style={{ justifyContent: 'flex-end' }}>
-                            <button className="btn ghost icon-btn" aria-label={t('common.edit')} onClick={() => setPos(x)}><Pencil size={15} /></button>
-                            <button className="btn ghost icon-btn" aria-label={t('common.delete')} onClick={() => confirm(t('common.confirmDelete')) && del.mutate({ kind: 'positions', id: x.id })}><Trash2 size={15} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>{t('org.title')}</th><th>{t('emp.department')}</th><th /></tr></thead>
+                    <tbody>
+                      {d.map((x) => (
+                        <tr key={x.id}>
+                          <td>{f.label(x)}</td>
+                          <td>{f.label(x.department)}</td>
+                          <td className="end">
+                            <div className="row" style={{ justifyContent: 'flex-end' }}>
+                              <button className="btn ghost icon-btn sm" aria-label={t('common.edit')} onClick={() => setPos(x)}><Pencil size={15} /></button>
+                              <button className="btn ghost icon-btn sm" aria-label={t('common.delete')} onClick={() => confirm(t('common.confirmDelete')) && del.mutate({ kind: 'positions', id: x.id })}><Trash2 size={15} /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Async>
           </Card>
